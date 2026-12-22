@@ -135,6 +135,11 @@
       loading-screen="enabled: false">
       <a-camera position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>
 
+      <!-- 부드러운 3D 조명 (매트 파스텔 캐릭터용 은은한 스튜디오 라이트) -->
+      <a-entity id="arLightAmbient" light="type: ambient; color: #FFF7F0; intensity: 1.18"></a-entity>
+      <a-entity id="arLightHemi" light="type: hemisphere; color: #FFFFFF; groundColor: #D6ECFF; intensity: 1.42"></a-entity>
+      <a-entity id="arLightDir" light="type: directional; color: #FFF4E4; intensity: 1.18; position: 0.9 2.6 2.0"></a-entity>
+
       <a-entity id="targetEntity" mindar-image-target="targetIndex: 0">
         <!-- 뚜껑 둘레를 감도는 핑크 링 -->
         <a-ring id="arRing" position="0 0.01 0.01" rotation="0 0 0" radius-inner="0.33" radius-outer="0.375"
@@ -142,34 +147,31 @@
           icis-anim="kind: ring"></a-ring>
 
         <!-- 말풍선 -->
-        <a-image id="arBubble" position="0 1.16 0.02" width="0.58" height="0.2175"
+        <a-image id="arBubble" position="0 1.19 0.02" width="0.58" height="0.2175"
           material="shader: flat; transparent: true; alphaTest: 0.02; side: double"
-          icis-anim="kind: bubble; baseY: 1.16; baseZ: 0.02"></a-image>
+          icis-anim="kind: bubble; baseY: 1.19; baseZ: 0.02"></a-image>
 
-        <!-- 캐릭터 (투명 PNG) -->
-        <a-image id="arChar" position="0 0.70 0.02" width="0.3677" height="0.60"
-          src="sprite_heartbear.png" alt="하트수달"
-          material="shader: flat; transparent: true; alphaTest: 0.02; side: double"
-          icis-anim="kind: char; baseY: 0.70; baseZ: 0.02"></a-image>
+        <!-- 캐릭터 : 평면 이미지 대신 A-Frame/Three.js 진짜 3D 입체 모델 그룹 -->
+        <a-entity id="arChar" position="0 0.40 0.06" icis-char3d></a-entity>
 
-        <!-- 물방울 이펙트 -->
-        <a-sphere class="ar-drop" position="0 0.70 0.03" radius="0.03"
-          material="shader: flat; color: #8FE0FF; opacity: 0.78; transparent: true"
+        <!-- 물방울 이펙트 (3D 파티클) -->
+        <a-sphere class="ar-drop" position="0 0.70 0.08" radius="0.03"
+          material="shader: standard; color: #8FE0FF; roughness: 0.3; metalness: 0; opacity: 0.85; transparent: true"
           icis-anim="kind: drop; phase: 0.08"></a-sphere>
-        <a-sphere class="ar-drop" position="0 0.70 0.03" radius="0.03"
-          material="shader: flat; color: #FFB2D3; opacity: 0.78; transparent: true"
+        <a-sphere class="ar-drop" position="0 0.70 0.08" radius="0.03"
+          material="shader: standard; color: #FFB2D3; roughness: 0.3; metalness: 0; opacity: 0.85; transparent: true"
           icis-anim="kind: drop; phase: 0.24"></a-sphere>
-        <a-sphere class="ar-drop" position="0 0.70 0.03" radius="0.03"
-          material="shader: flat; color: #8FE0FF; opacity: 0.78; transparent: true"
+        <a-sphere class="ar-drop" position="0 0.70 0.08" radius="0.03"
+          material="shader: standard; color: #8FE0FF; roughness: 0.3; metalness: 0; opacity: 0.85; transparent: true"
           icis-anim="kind: drop; phase: 0.42"></a-sphere>
-        <a-sphere class="ar-drop" position="0 0.70 0.03" radius="0.03"
-          material="shader: flat; color: #FFB2D3; opacity: 0.78; transparent: true"
+        <a-sphere class="ar-drop" position="0 0.70 0.08" radius="0.03"
+          material="shader: standard; color: #FFB2D3; roughness: 0.3; metalness: 0; opacity: 0.85; transparent: true"
           icis-anim="kind: drop; phase: 0.60"></a-sphere>
-        <a-sphere class="ar-drop" position="0 0.70 0.03" radius="0.03"
-          material="shader: flat; color: #8FE0FF; opacity: 0.78; transparent: true"
+        <a-sphere class="ar-drop" position="0 0.70 0.08" radius="0.03"
+          material="shader: standard; color: #8FE0FF; roughness: 0.3; metalness: 0; opacity: 0.85; transparent: true"
           icis-anim="kind: drop; phase: 0.78"></a-sphere>
-        <a-sphere class="ar-drop" position="0 0.70 0.03" radius="0.03"
-          material="shader: flat; color: #FFB2D3; opacity: 0.78; transparent: true"
+        <a-sphere class="ar-drop" position="0 0.70 0.08" radius="0.03"
+          material="shader: standard; color: #FFB2D3; roughness: 0.3; metalness: 0; opacity: 0.85; transparent: true"
           icis-anim="kind: drop; phase: 0.92"></a-sphere>
       </a-entity>
     </a-scene>
@@ -188,6 +190,9 @@
       <div class="scan-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <p class="scan-label" id="mindHint">핑크 뚜껑의 QR을 화면 가운데에 맞춰 주세요</p>
     </div>
+
+    <!-- 3D 캐릭터 회전 안내 (인식 후) -->
+    <div class="ar-drag-hint" id="mindDragHint" hidden>↔ 좌우로 드래그해 360° 돌려 보세요</div>
 
     <!-- 로딩 -->
     <div class="ar-loading" id="mindLoading">

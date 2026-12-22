@@ -42,7 +42,7 @@
   // MindAR 씬 좌표 (targets.mind 기준: 마커 가로 = 1 단위)
   var AR_CHAR_H = 0.60;
   var AR_CHAR_BASE_Y = 0.70;   // 0.40(뚜껑 윗변) + 0.30(높이의 절반)
-  var AR_BUBBLE_BASE_Y = 1.16;
+  var AR_BUBBLE_BASE_Y = 1.19;
 
   /* ------------------------------------------------------------------
      2. 상태
@@ -254,6 +254,459 @@
   }
   function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
 
+  /* ------------------------------------------------------------------
+     7-0. 3D 캐릭터 빌더 (Three.js 지오메트리 · 외부 .glb 없이 인라인)
+        · design unit(키 약 1.0)으로 파츠를 만들고 그룹 스케일로 AR 크기에 맞춤
+        · 보송보송 매트 파스텔: MeshStandardMaterial(metalness 0, roughness 0.88~0.95)
+          + 연한 파스텔 아웃라인(BackSide 실루엣 셸)
+     ------------------------------------------------------------------ */
+  var D3 = (function () {
+    var DEG = Math.PI / 180;
+    var Y_UP = new THREE.Vector3(0, 1, 0);
+    var Z_FWD = new THREE.Vector3(0, 0, 1);
+
+    var _outlineMats = {};
+    var _sphere = null;
+
+    function sphereGeom() {
+      if (!_sphere) _sphere = new THREE.SphereGeometry(1, 24, 16);
+      return _sphere;
+    }
+    function mkMat(color, opts) {
+      var p = { color: color, roughness: 0.9, metalness: 0.0 };
+      if (opts) { for (var k in opts) p[k] = opts[k]; }
+      return new THREE.MeshStandardMaterial(p);
+    }
+    function outlineMat(color) {
+      if (!_outlineMats[color]) {
+        _outlineMats[color] = new THREE.MeshBasicMaterial({ color: color, side: THREE.BackSide });
+      }
+      return _outlineMats[color];
+    }
+    // 파츠 추가 opts = { pos:[x,y,z], rot:[x,y,z], scale:[x,y,z], outline:'#hex', outlineScale:1.05 }
+    function part(parent, geom, material, opts) {
+      opts = opts || {};
+      var m = new THREE.Mesh(geom, material);
+      if (opts.pos) m.position.set(opts.pos[0], opts.pos[1], opts.pos[2]);
+      if (opts.rot) m.rotation.set(opts.rot[0], opts.rot[1], opts.rot[2]);
+      if (opts.scale) m.scale.set(opts.scale[0], opts.scale[1], opts.scale[2]);
+      if (opts.outline) {
+        var o = new THREE.Mesh(geom, outlineMat(opts.outline));
+        o.scale.setScalar(opts.outlineScale || 1.05);
+        m.add(o);
+      }
+      parent.add(m);
+      return m;
+    }
+    function ball(parent, material, opts) { return part(parent, sphereGeom(), material, opts); }
+    function capsuleGeom(r, len, capSeg, radialSeg) {
+      return new THREE.CapsuleGeometry(r, len, capSeg || 5, radialSeg || 12);
+    }
+    // 타원체 표면 위의 프레임 (로컬 +Z = 표면 법선, +Y = 위쪽) — 눈·코·볼터치를 곡면에 밀착
+    function faceFrame(parent, center, radii, yawDeg, pitchDeg, lift) {
+      var yaw = yawDeg * DEG, pitch = pitchDeg * DEG;
+      var d = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+      var p = new THREE.Vector3(center[0] + d.x * radii[0], center[1] + d.y * radii[1], center[2] + d.z * radii[2]);
+      var n = new THREE.Vector3(d.x / radii[0], d.y / radii[1], d.z / radii[2]).normalize();
+      if (lift) p.addScaledVector(n, lift);
+      var g = new THREE.Group();
+      g.position.copy(p);
+      g.quaternion.setFromUnitVectors(Z_FWD, n);
+      parent.add(g);
+      return g;
+    }
+    // 두 점 사이를 잇는 둥근 팔·다리 캡슐
+    function limb(parent, a, b, r, material, outline) {
+      var va = new THREE.Vector3(a[0], a[1], a[2]);
+      var vb = new THREE.Vector3(b[0], b[1], b[2]);
+      var mid = va.clone().add(vb).multiplyScalar(0.5);
+      var dir = vb.clone().sub(va);
+      var total = dir.length();
+      dir.normalize();
+      var g = capsuleGeom(r, Math.max(0.001, total - 2 * r), 6, 14);
+      var m = new THREE.Mesh(g, material);
+      m.position.copy(mid);
+      m.quaternion.setFromUnitVectors(Y_UP, dir);
+      if (outline) {
+        var o = new THREE.Mesh(g, outlineMat(outline));
+        o.scale.setScalar(1.05);
+        m.add(o);
+      }
+      parent.add(m);
+      return m;
+    }
+    // [r, y] 프로필 → LatheGeometry (회전체)
+    function lathe(pts, seg, phiStart, phiLen) {
+      var v = [];
+      for (var i = 0; i < pts.length; i++) v.push(new THREE.Vector2(Math.max(0, pts[i][0]), pts[i][1]));
+      if (typeof phiStart === 'number') return new THREE.LatheGeometry(v, seg || 28, phiStart, phiLen);
+      return new THREE.LatheGeometry(v, seg || 28);
+    }
+    // Catmull-Rom 평활화 프로필
+    function smoothProfile(ctrl, per) {
+      per = per || 3;
+      var out = [], n = ctrl.length;
+      for (var i = 0; i < n - 1; i++) {
+        var p0 = ctrl[Math.max(0, i - 1)], p1 = ctrl[i], p2 = ctrl[i + 1], p3 = ctrl[Math.min(n - 1, i + 2)];
+        for (var j = 0; j < per; j++) {
+          var t = j / per, t2 = t * t, t3 = t2 * t;
+          var r = 0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+          var y = 0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+          out.push([Math.max(0, r), y]);
+        }
+      }
+      out.push([ctrl[n - 1][0], ctrl[n - 1][1]]);
+      return out;
+    }
+    // 통통한 알·배 모양 회전체 프로필 (bias < 1 이면 아래쪽이 더 통통)
+    function eggProfile(y0, y1, R, bias, powP, n) {
+      var pts = [];
+      n = n || 22;
+      for (var i = 0; i <= n; i++) {
+        var t = i / n;
+        var y = y0 + (y1 - y0) * t;
+        var r = (i === 0 || i === n) ? 0 : R * Math.pow(Math.sin(Math.PI * Math.pow(t, bias)), powP);
+        pts.push([r, y]);
+      }
+      return pts;
+    }
+    function sampleProfile(profile, y) {
+      for (var i = 0; i < profile.length - 1; i++) {
+        var a = profile[i], b = profile[i + 1];
+        if (y >= a[1] && y <= b[1]) {
+          var t = (b[1] === a[1]) ? 0 : (y - a[1]) / (b[1] - a[1]);
+          return a[0] + (b[0] - a[0]) * t;
+        }
+      }
+      return profile[profile.length - 1][0];
+    }
+    function canvasTex(w, h, draw) {
+      var cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      var ctx = cv.getContext('2d');
+      draw(ctx, w, h);
+      var tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+    // 목도리 링용: 링 둘레를 따라 세로 줄무늬가 반복되는 텍스처
+    function stripeTex(colors, n) {
+      return canvasTex(512, 64, function (ctx, w, h) {
+        var sw = w / n;
+        for (var i = 0; i < n; i++) {
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.fillRect(Math.floor(i * sw), 0, Math.ceil(sw) + 1, h);
+        }
+      });
+    }
+    // 목도리 꼬리용: 길이 방향으로 가로 줄무늬
+    function hStripeTex(colors, n) {
+      return canvasTex(64, 512, function (ctx, w, h) {
+        var sh = h / n;
+        for (var i = 0; i < n; i++) {
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.fillRect(0, Math.floor(i * sh), w, Math.ceil(sh) + 1);
+        }
+      });
+    }
+    // 아이시스곰 티셔츠 로고: 둥글둥글 이탤릭 'Icis' 핑크 레터링 (캔버스 벡터 스트로크)
+    var _icisLogoTex = null;
+    function icisLogoTexture() {
+      if (_icisLogoTex) return _icisLogoTex;
+      _icisLogoTex = canvasTex(512, 256, function (ctx, w, h) {
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+        ctx.transform(1, 0, -0.14, 1, 22, 0);
+        ctx.strokeStyle = '#F9AAC1';
+        ctx.fillStyle = '#F9AAC1';
+        ctx.lineWidth = 34;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        // I
+        ctx.beginPath(); ctx.moveTo(100, 80); ctx.lineTo(100, 206); ctx.stroke();
+        // c
+        ctx.beginPath(); ctx.arc(188, 143, 55, 0.95, Math.PI * 2 - 0.95, false); ctx.stroke();
+        // i
+        ctx.beginPath(); ctx.moveTo(285, 110); ctx.lineTo(285, 206); ctx.stroke();
+        ctx.beginPath(); ctx.arc(285, 62, 19, 0, Math.PI * 2); ctx.fill();
+        // s
+        ctx.beginPath();
+        ctx.moveTo(428, 102);
+        ctx.bezierCurveTo(414, 72, 358, 74, 352, 110);
+        ctx.bezierCurveTo(346, 146, 416, 140, 422, 170);
+        ctx.bezierCurveTo(428, 208, 362, 214, 350, 184);
+        ctx.stroke();
+        ctx.restore();
+      });
+      return _icisLogoTex;
+    }
+    // 입체 하트 (ExtrudeGeometry + 둥근 베벨)
+    function heartGeom(size, depth) {
+      var s = new THREE.Shape();
+      s.moveTo(0, -1);
+      s.bezierCurveTo(0.16, -0.72, 0.95, -0.28, 0.95, 0.26);
+      s.bezierCurveTo(0.95, 0.72, 0.58, 0.98, 0.30, 0.90);
+      s.bezierCurveTo(0.12, 0.85, 0.03, 0.72, 0, 0.56);
+      s.bezierCurveTo(-0.03, 0.72, -0.12, 0.85, -0.30, 0.90);
+      s.bezierCurveTo(-0.58, 0.98, -0.95, 0.72, -0.95, 0.26);
+      s.bezierCurveTo(-0.95, -0.28, -0.16, -0.72, 0, -1);
+      var g = new THREE.ExtrudeGeometry(s, {
+        depth: depth, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.10, bevelSegments: 3, curveSegments: 18
+      });
+      g.translate(0, 0, -depth / 2);
+      g.scale(size / 2, size / 2, size / 2);
+      g.computeVertexNormals();
+      return g;
+    }
+
+    /* ============================================================
+       하트수달 (heartbear)
+       크림 통통 몸통 · 둥근 머리 · 핑크 속귀 · 감은 눈(— —) · 하늘색 목도리
+       + 물방울 참 · 양팔로 안은 3D 핑크 하트 · 발 · 옆에서 보이는 수달 꼬리
+       ============================================================ */
+    function buildHeartbear() {
+      var g = new THREE.Group();
+      var OL = '#B9A397', scarfOl = '#93BEDA';
+      var cream = mkMat('#FBF1DE', { roughness: 0.93 });
+      var earIn = mkMat('#F4A9AD', { roughness: 0.92 });
+      var eyeM = mkMat('#9E8780', { roughness: 0.9 });
+      var noseM = mkMat('#B99C90', { roughness: 0.9 });
+      var muzzleM = mkMat('#FFFBF2', { roughness: 0.95 });
+      var cheekM = mkMat('#FBC8C6', { roughness: 0.96 });
+      var scarfM = mkMat('#B4DAF0', { roughness: 0.92 });
+      var heartM = mkMat('#FBB1B8', { roughness: 0.88 });
+      var dropM = mkMat('#C9E9FF', { roughness: 0.8 });
+
+      // 몸통 (통통한 배 모양)
+      var bodyProf = eggProfile(0.02, 0.62, 0.262, 0.78, 0.75, 24);
+      part(g, lathe(bodyProf, 30), cream, { scale: [1, 1, 0.85], outline: OL, outlineScale: 1.04 });
+
+      // 수달 꼬리 (옆·뒤에서도 보이게)
+      var tail = new THREE.Group();
+      g.add(tail);
+      limb(tail, [0, 0.13, -0.16], [0, 0.07, -0.30], 0.068, cream, OL);
+      ball(tail, cream, { pos: [0, 0.07, -0.31], scale: [0.075, 0.06, 0.085], outline: OL });
+
+      // 머리
+      var headC = [0, 0.745, 0.01], headR = [0.285, 0.255, 0.25];
+      ball(g, cream, { pos: headC, scale: headR, outline: OL, outlineScale: 1.04 });
+
+      // 귀 · 얼굴
+      [-1, 1].forEach(function (s) {
+        var ear = ball(g, cream, { pos: [s * 0.205, 0.948, 0.0], scale: [0.086, 0.086, 0.05], rot: [0, 0, -s * 0.35], outline: OL });
+        ball(ear, earIn, { pos: [0, -0.05, 0.80], scale: [0.60, 0.60, 0.30] });
+        // 감은 눈 (∪ 아치)
+        var eg = faceFrame(g, headC, headR, s * 23.5, 9.5, 0.004);
+        part(eg, new THREE.TorusGeometry(0.048, 0.010, 8, 16, 2.0), eyeM, { pos: [0, 0.002, 0], rot: [0, 0, -Math.PI / 2 - 1.0] });
+        // 연핑크 볼터치
+        var cg = faceFrame(g, headC, headR, s * 40, -5.5, 0.001);
+        ball(cg, cheekM, { pos: [0, 0, 0], scale: [0.064, 0.043, 0.013] });
+      });
+
+      // 주둥이 + 연갈색 코 + ω 미소
+      var mg = faceFrame(g, headC, headR, 0, -10, 0);
+      ball(mg, muzzleM, { pos: [0, -0.002, 0.008], scale: [0.124, 0.086, 0.05] });
+      ball(mg, noseM, { pos: [0, 0.032, 0.046], scale: [0.038, 0.028, 0.026], outline: '#9E857A', outlineScale: 1.06 });
+      part(mg, capsuleGeom(0.0065, 0.016), eyeM, { pos: [0, 0.012, 0.056] });
+      [-1, 1].forEach(function (s) {
+        part(mg, new THREE.TorusGeometry(0.023, 0.0065, 6, 14, 1.8), eyeM, { pos: [s * 0.023, -0.002, 0.055], rot: [0, 0, -Math.PI / 2 - 0.9] });
+      });
+
+      // 하늘색 목도리 (torus + 매듭 + 늘어진 꼬리 + 술 + 물방울 참)
+      part(g, new THREE.TorusGeometry(0.222, 0.064, 16, 44), scarfM, { pos: [0, 0.552, 0.008], rot: [Math.PI / 2 + 0.05, 0, 0], scale: [1, 0.85, 1], outline: scarfOl, outlineScale: 1.04 });
+      ball(g, scarfM, { pos: [0.158, 0.532, 0.198], scale: [0.062, 0.058, 0.05], outline: scarfOl });
+      part(g, capsuleGeom(0.048, 0.155, 6, 14), scarfM, { pos: [0.172, 0.392, 0.222], rot: [0.08, 0.12, 0.10], scale: [1.15, 1, 0.52], outline: scarfOl });
+      for (var fi = 0; fi < 4; fi++) {
+        part(g, capsuleGeom(0.0075, 0.032), scarfM, { pos: [0.142 + fi * 0.028, 0.262 + Math.abs(fi - 1.5) * 0.004, 0.242], rot: [0.05, 0, 0.10] });
+      }
+      var dropProf = smoothProfile([[0, -0.55], [0.32, -0.44], [0.48, -0.2], [0.5, 0.02], [0.38, 0.28], [0.2, 0.48], [0, 0.60]], 3);
+      part(g, lathe(dropProf, 18), dropM, { pos: [0.115, 0.492, 0.245], rot: [0, 0, 0.20], scale: [0.062, 0.062, 0.045], outline: '#9CC7E2', outlineScale: 1.06 });
+
+      // 입체 3D 핑크 하트 + 양팔로 안기
+      var heart = part(g, heartGeom(0.235, 0.34), heartM, { pos: [0, 0.372, 0.246], outline: '#E9919D', outlineScale: 1.05 });
+      limb(g, [-0.232, 0.478, 0.03], [-0.128, 0.352, 0.225], 0.06, cream, OL);
+      limb(g, [0.232, 0.478, 0.03], [0.128, 0.352, 0.225], 0.06, cream, OL);
+      ball(g, cream, { pos: [-0.122, 0.342, 0.248], scale: [0.058, 0.054, 0.056], outline: OL });
+      ball(g, cream, { pos: [0.122, 0.342, 0.248], scale: [0.058, 0.054, 0.056], outline: OL });
+
+      // 발
+      [-1, 1].forEach(function (s) {
+        ball(g, cream, { pos: [s * 0.10, 0.062, 0.075], scale: [0.095, 0.068, 0.122], outline: OL });
+      });
+
+      return { group: g, top: 1.04, anim: { kind: 'heartbear', heart: heart, tail: tail } };
+    }
+
+    /* ============================================================
+       시원펭귄 (penguin)
+       스카이블루 달걀형 몸통 · 볼록 흰 배 · 감은 눈(— —) · 노란 다이아 부리
+       · 핑크 볼터치 · 살짝 펄럭이는 날개 · 발 · 핑크·화이트 줄무늬 목도리
+       ============================================================ */
+    function buildPenguin() {
+      var g = new THREE.Group();
+      var OL = '#8CAEBE', yellowOl = '#E3B74A';
+      var blue = mkMat('#90D3FE', { roughness: 0.93 });
+      var blueDeep = mkMat('#7FC9F7', { roughness: 0.92 });
+      var white = mkMat('#FDFDFC', { roughness: 0.95 });
+      var yellow = mkMat('#FFDD5F', { roughness: 0.9 });
+      var eyeM = mkMat('#6F90A8', { roughness: 0.9 });
+      var cheekM = mkMat('#FEB7B9', { roughness: 0.96 });
+      var footM = mkMat('#FFD468', { roughness: 0.9 });
+      var pinkM = mkMat('#FDB1D1', { roughness: 0.92 });
+
+      // 달걀형 몸통 (머리까지 한 덩어리)
+      var prof = smoothProfile([
+        [0, 0.03], [0.16, 0.055], [0.245, 0.125], [0.295, 0.23], [0.312, 0.35],
+        [0.302, 0.46], [0.278, 0.55], [0.254, 0.64], [0.258, 0.73], [0.243, 0.82],
+        [0.198, 0.905], [0.115, 0.962], [0, 0.985]
+      ], 3);
+      part(g, lathe(prof, 32), blue, { scale: [1, 1, 0.92], outline: OL, outlineScale: 1.04 });
+
+      // 꼬리깃 (뒤)
+      ball(g, blueDeep, { pos: [0, 0.10, -0.235], scale: [0.085, 0.06, 0.11], rot: [0.5, 0, 0], outline: OL });
+
+      // 살짝 앞쪽으로 볼록 나온 흰 배
+      ball(g, white, { pos: [0, 0.305, 0.106], scale: [0.216, 0.272, 0.186] });
+
+      // 흰 얼굴 마스크 · 감은 눈 · 볼터치
+      var headC = [0, 0.735, 0.005], headR = [0.255, 0.255, 0.236];
+      [-1, 1].forEach(function (s) {
+        var fg = faceFrame(g, headC, headR, s * 17, 7, 0.0);
+        ball(fg, white, { pos: [0, 0, 0.004], scale: [0.112, 0.132, 0.042] });
+        var eg = faceFrame(g, headC, headR, s * 16, 8, 0.044);
+        part(eg, capsuleGeom(0.0085, 0.040), eyeM, { pos: [0, 0, 0], rot: [0, 0, Math.PI / 2 + s * 0.10] });
+        var cg = faceFrame(g, headC, headR, s * 31, -3, 0.018);
+        ball(cg, cheekM, { pos: [0, 0, 0], scale: [0.054, 0.038, 0.018] });
+      });
+
+      // 노란 3D 다이아 부리
+      var bg = faceFrame(g, headC, headR, 0, 0, 0.006);
+      part(bg, new THREE.OctahedronGeometry(1, 0), yellow, { pos: [0, -0.006, 0.026], scale: [0.052, 0.038, 0.055], outline: yellowOl, outlineScale: 1.07 });
+
+      // 양쪽 3D 날개 (살짝 펄럭)
+      var wingL = new THREE.Group(), wingR = new THREE.Group();
+      [-1, 1].forEach(function (s) {
+        var pv = s < 0 ? wingL : wingR;
+        pv.position.set(s * 0.258, 0.565, -0.005);
+        g.add(pv);
+        ball(pv, blueDeep, { pos: [s * 0.045, -0.145, 0.01], rot: [0, 0, s * 0.30], scale: [0.06, 0.175, 0.095], outline: OL });
+      });
+
+      // 핑크·화이트 줄무늬 3D 목도리
+      var scarfM = mkMat('#FFFFFF', { roughness: 0.92, map: stripeTex(['#FDB1D1', '#FFFFFF'], 14) });
+      part(g, new THREE.TorusGeometry(0.232, 0.064, 16, 44), scarfM, { pos: [0, 0.592, 0.012], rot: [Math.PI / 2 + 0.05, 0, 0], scale: [1, 0.88, 1] });
+      ball(g, pinkM, { pos: [0.128, 0.585, 0.235], scale: [0.065, 0.06, 0.05], outline: '#E694B7' });
+      var tailM = mkMat('#FFFFFF', { roughness: 0.92, map: hStripeTex(['#FDB1D1', '#FFFFFF'], 6) });
+      part(g, capsuleGeom(0.05, 0.145, 8, 16), tailM, { pos: [0.135, 0.488, 0.262], rot: [0.06, 0.08, 0.10], scale: [1.12, 1, 0.5] });
+      for (var fi = 0; fi < 4; fi++) {
+        part(g, capsuleGeom(0.0075, 0.03), pinkM, { pos: [0.105 + fi * 0.027, 0.352 + Math.abs(fi - 1.5) * 0.004, 0.28], rot: [0.04, 0, 0.10] });
+      }
+
+      // 발 (3개 발가락 스캘럽)
+      [-1, 1].forEach(function (s) {
+        var fg2 = new THREE.Group();
+        fg2.position.set(s * 0.118, 0.046, 0.075);
+        fg2.rotation.y = s * 0.22;
+        g.add(fg2);
+        ball(fg2, footM, { pos: [0, 0, 0], scale: [0.098, 0.042, 0.112], outline: yellowOl });
+        [-0.048, 0, 0.048].forEach(function (tx) {
+          ball(fg2, footM, { pos: [tx, 0.002, 0.094 - Math.abs(tx) * 0.25], scale: [0.03, 0.03, 0.034], outline: yellowOl, outlineScale: 1.08 });
+        });
+      });
+
+      return { group: g, top: 0.99, anim: { kind: 'penguin', wingL: wingL, wingR: wingR } };
+    }
+
+    /* ============================================================
+       아이시스곰 (icisbear)
+       크림 땅콩형 몸통 · 둥근 머리 · 작은 귀 · 콩알 눈(· ·) · 갈색 타원 코
+       · 하늘색 3D 티셔츠(원통형) + 앞면 Icis 핑크 로고 곡면 패치 · 팔·발
+       ============================================================ */
+    function buildIcisbear() {
+      var g = new THREE.Group();
+      var OL = '#C2B198', blueOl = '#9DC5DF';
+      var cream = mkMat('#FDF1C9', { roughness: 0.93 });
+      var earIn = mkMat('#F4D9C1', { roughness: 0.92 });
+      var eyeM = mkMat('#9A8778', { roughness: 0.9 });
+      var noseM = mkMat('#BEA791', { roughness: 0.9 });
+      var cheekM = mkMat('#FAD1C5', { roughness: 0.96 });
+      var shirtM = mkMat('#C1E2F6', { roughness: 0.93, side: THREE.DoubleSide });
+      var shirtRimM = mkMat('#A9D3EE', { roughness: 0.92 });
+
+      // 크림 몸통 (땅콩형 · 티셔츠 아래)
+      var bodyProf = eggProfile(0.03, 0.66, 0.24, 0.86, 0.82, 24);
+      part(g, lathe(bodyProf, 30), cream, { scale: [1, 1, 0.86], outline: OL, outlineScale: 1.04 });
+
+      // 다리·발
+      [-1, 1].forEach(function (s) {
+        part(g, capsuleGeom(0.078, 0.10, 5, 14), cream, { pos: [s * 0.10, 0.165, 0.0], outline: OL });
+        ball(g, cream, { pos: [s * 0.103, 0.062, 0.068], scale: [0.103, 0.068, 0.128], outline: OL });
+      });
+      // 꼬리
+      ball(g, cream, { pos: [0, 0.135, -0.195], scale: [0.075, 0.07, 0.075], outline: OL });
+
+      // 하늘색 3D 티셔츠 (몸통을 감싸는 회전체)
+      var shirtProf = smoothProfile([
+        [0.272, 0.205], [0.281, 0.220], [0.270, 0.275], [0.255, 0.355],
+        [0.243, 0.44], [0.232, 0.505], [0.218, 0.560], [0.198, 0.600], [0.172, 0.630]
+      ], 3);
+      part(g, lathe(shirtProf, 32), shirtM, { scale: [1, 1, 0.88], outline: blueOl, outlineScale: 1.035 });
+      part(g, new THREE.TorusGeometry(0.281, 0.013, 8, 44), shirtRimM, { pos: [0, 0.212, 0], rot: [Math.PI / 2, 0, 0], scale: [1, 0.88, 1] });
+
+      // 앞면 Icis 핑크 로고 : 셔츠 곡면을 따라 휘는 라떼 패치
+      var patchPts = [];
+      for (var py = 0.272; py <= 0.5661; py += 0.021) patchPts.push([sampleProfile(shirtProf, py) + 0.0045, py]);
+      var logoM = new THREE.MeshStandardMaterial({
+        map: icisLogoTexture(), transparent: true, alphaTest: 0.05, roughness: 0.93, metalness: 0,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      });
+      part(g, lathe(patchPts, 22, -1.08, 2.16), logoM, { scale: [1, 1, 0.88] });
+
+      // 머리
+      var headC = [0, 0.775, 0.005], headR = [0.30, 0.265, 0.275];
+      ball(g, cream, { pos: headC, scale: headR, outline: OL, outlineScale: 1.04 });
+
+      // 귀 · 콩알 눈 · 타원 코 · 볼터치
+      [-1, 1].forEach(function (s) {
+        var ear = ball(g, cream, { pos: [s * 0.215, 0.985, -0.01], scale: [0.085, 0.085, 0.05], rot: [0, 0, -s * 0.38], outline: OL });
+        ball(ear, earIn, { pos: [0, -0.05, 0.80], scale: [0.58, 0.58, 0.30] });
+        var eg = faceFrame(g, headC, headR, s * 21, 4, 0.002);
+        ball(eg, eyeM, { pos: [0, 0, 0], scale: [0.019, 0.021, 0.012] });
+        var cg = faceFrame(g, headC, headR, s * 38, -3, 0.001);
+        ball(cg, cheekM, { pos: [0, 0, 0], scale: [0.064, 0.041, 0.014] });
+      });
+      var ng = faceFrame(g, headC, headR, 0, -4.5, 0.0);
+      ball(ng, noseM, { pos: [0, 0, 0.004], scale: [0.052, 0.033, 0.028], outline: '#A8927E', outlineScale: 1.05 });
+
+      // 팔 (티셔츠 옆으로 빼꼼)
+      var armL = new THREE.Group(), armR = new THREE.Group();
+      [-1, 1].forEach(function (s) {
+        var pv = s < 0 ? armL : armR;
+        pv.position.set(s * 0.228, 0.50, 0.02);
+        g.add(pv);
+        part(pv, capsuleGeom(0.058, 0.10, 5, 14), cream, { pos: [s * 0.058, -0.09, 0.02], rot: [0.15, 0, s * 0.38], outline: OL });
+        ball(pv, cream, { pos: [s * 0.098, -0.188, 0.04], scale: [0.06, 0.055, 0.06], outline: OL });
+      });
+
+      return { group: g, top: 1.07, anim: { kind: 'icisbear', armL: armL, armR: armR } };
+    }
+
+    return {
+      build: function (id) {
+        if (id === 'penguin') return buildPenguin();
+        if (id === 'icisbear') return buildIcisbear();
+        return buildHeartbear();
+      }
+    };
+  })();
+
+  /* ------------------------------------------------------------------
+     7-1. A-Frame 커스텀 컴포넌트
+        · icis-anim    : 핑크 링 · 말풍선 · 3D 물방울
+        · icis-char3d  : 3종 3D 입체 캐릭터 (팝업 + 둥실 숨쉬기 + 좌우 까딱 +
+                         드래그 360° 회전 + 하트 두근/날개 펄럭/팔 까딱)
+     ------------------------------------------------------------------ */
   function registerAframeComponents() {
     if (!window.AFRAME || AFRAME.components['icis-anim']) return;
 
@@ -275,18 +728,6 @@
         var o = this.el.object3D;
         var k = this.kind;
         var t = (now - arAnim.t0) / 1000;
-
-        if (k === 'char') {
-          if (!arAnim.found) { o.visible = false; return; }
-          o.visible = true;
-          var e = arAnim.popAt >= 0 ? Math.min(1, (now - arAnim.popAt) / 620) : 0;
-          o.scale.setScalar(Math.max(0.001, easeOutBack(e)));
-          var bob = Math.sin(t * this.data.speed + 0.4) * this.data.amp;
-          var rise = -(1 - easeOutCubic(e)) * 0.09;
-          o.position.set(0, this.data.baseY + bob + rise, this.data.baseZ);
-          o.rotation.z = Math.sin(t * 1.5) * 0.055 * e;
-          return;
-        }
 
         if (k === 'bubble') {
           if (!arAnim.found || arAnim.popAt < 0) { o.visible = false; return; }
@@ -316,11 +757,137 @@
           var side = this.data.phase < 0.5 ? -1 : 1;
           var baseX = side * (0.13 + 0.26 * ((this.data.phase * 7) % 1));
           var x = baseX + Math.sin(t * 1.9 + this.data.phase * 9) * 0.03;
-          var y = 0.40 + ph * 0.80;
+          var y = 0.42 + ph * 0.84;
           var sc = Math.sin(Math.PI * ph);                        // 0 → 1 → 0
-          o.position.set(x, y, 0.0);
+          o.position.set(x, y, 0.08);
           o.scale.setScalar(Math.max(0.001, 0.45 + 0.85 * sc) * (0.8 + 0.5 * ((this.data.phase * 13) % 1)));
           return;
+        }
+      }
+    });
+
+    AFRAME.registerComponent('icis-char3d', {
+      schema: {},
+      init: function () {
+        // el.object3D : 타깃 위 기준점(발 위치). root : 팝업 스케일 + 둥실둥실 y
+        this.root = new THREE.Group();
+        this.el.object3D.add(this.root);
+        // pivot : 캐릭터 가운데 기준 회전 (자동 까딱 + 드래그 360°)
+        this.pivot = new THREE.Group();
+        this.pivot.position.set(0, 0.5, 0);
+        this.root.add(this.pivot);
+        this.wrap = new THREE.Group();
+        this.wrap.position.set(0, -0.5, 0);
+        this.pivot.add(this.wrap);
+
+        this.chars = {};
+        this.current = null;
+        this.dragYaw = 0;
+        this.dragPitch = 0;
+        this.dragging = false;
+        this.dragHold = false;
+        this.lastDragAt = -1e9;
+        this.swayW = 1;
+        this.el.object3D.visible = false;
+      },
+      buildChar: function (id) {
+        if (this.chars[id]) return this.chars[id];
+        var res = D3.build(id);
+        res.group.scale.setScalar(AR_CHAR_H / res.top);
+        res.group.visible = false;
+        this.wrap.add(res.group);
+        this.chars[id] = res;
+        return res;
+      },
+      setChar: function (id) {
+        this.buildChar(id);
+        var self = this;
+        Object.keys(this.chars).forEach(function (k) { self.chars[k].group.visible = (k === id); });
+        this.current = id;
+        this.dragYaw = 0;
+        this.dragPitch = 0;
+        this.dragHold = false;
+      },
+      dragStart: function () {
+        this.dragging = true;
+        this.dragHold = false;
+        this.lastDragAt = performance.now();
+      },
+      dragBy: function (dx, dy) {
+        this.dragYaw += dx * 0.012;                                   // 가로 드래그 → 좌우 360° 회전
+        this.dragPitch = clamp(this.dragPitch + dy * 0.008, -0.6, 1.0); // 세로 드래그 → 위/아래에서 보기
+        this.lastDragAt = performance.now();
+      },
+      dragEnd: function () {
+        this.dragging = false;
+        this.lastDragAt = performance.now();
+      },
+      // 검증·테스트용: 특정 각도로 고정 (hold=true 면 자동 복귀 안 함)
+      setView: function (yawDeg, pitchDeg, hold) {
+        this.dragYaw = (yawDeg || 0) * Math.PI / 180;
+        this.dragPitch = (pitchDeg || 0) * Math.PI / 180;
+        this.swayW = 0;
+        this.dragHold = !!hold;
+        this.lastDragAt = hold ? performance.now() + 6e5 : performance.now();
+      },
+      tick: function (time, delta) {
+        var now = performance.now();
+        var o = this.el.object3D;
+        if (!arAnim.found) { o.visible = false; return; }
+        o.visible = true;
+
+        var dt = Math.min(0.05, (delta || 16) / 1000);
+        var t = (now - arAnim.t0) / 1000;
+
+        // 1) 뿅 솟아오르는 팝업 (발 밑 기준 스케일 + 아래→위 상승)
+        var e = arAnim.popAt >= 0 ? Math.min(1, (now - arAnim.popAt) / 640) : 0;
+        var pop = Math.max(0.001, easeOutBack(e));
+        var rise = -(1 - easeOutCubic(e)) * 0.10;
+        var bob = Math.sin(t * 1.9 + 0.4) * 0.02;
+        this.root.scale.setScalar(pop);
+        this.root.position.set(0, bob + rise, 0);
+
+        // 2) 드래그한 각도는 잠시 유지 후 천천히 원래 자세로 복귀
+        var idle = now - this.lastDragAt;
+        if (!this.dragging && !this.dragHold && idle > 4500) {
+          var k = Math.min(1, dt * 1.6);
+          this.dragYaw += (0 - this.dragYaw) * k;
+          this.dragPitch += (0 - this.dragPitch) * k;
+          if (Math.abs(this.dragYaw) < 0.002) this.dragYaw = 0;
+          if (Math.abs(this.dragPitch) < 0.002) this.dragPitch = 0;
+        }
+        var wantSway = (this.dragging || this.dragHold || idle < 4500) ? 0 : 1;
+        this.swayW += (wantSway - this.swayW) * Math.min(1, dt * 3);
+
+        // 3) 아주 부드러운 좌우 까딱 + 살짝 기울기
+        var swayYaw = Math.sin(t * 0.55) * 0.30 * this.swayW;
+        var swayPitch = Math.sin(t * 0.4 + 1.2) * 0.05 * this.swayW;
+        var tiltZ = Math.sin(t * 1.45) * 0.035 * (0.35 + 0.65 * this.swayW);
+        this.pivot.rotation.set(this.dragPitch + swayPitch, this.dragYaw + swayYaw, tiltZ);
+
+        // 4) 둥실둥실 숨쉬기 (가운데 기준 부피감)
+        var br = Math.sin(t * 2.2) * 0.018;
+        this.wrap.scale.set(1 - br * 0.5, 1 + br, 1 - br * 0.5);
+
+        // 5) 캐릭터별 작은 움직임
+        var cur = this.chars[this.current];
+        if (cur && cur.anim) {
+          var a = cur.anim;
+          if (a.heart) {
+            var hs = 1 + 0.045 * Math.sin(t * 3.0) + 0.015 * Math.sin(t * 6.0);
+            a.heart.scale.setScalar(hs);
+          }
+          if (a.tail) a.tail.rotation.y = Math.sin(t * 1.3) * 0.10;
+          if (a.wingL && a.wingR) {
+            var fl = (0.5 + 0.5 * Math.sin(t * 2.2 + 0.3)) * 0.24;
+            a.wingL.rotation.z = -fl;
+            a.wingR.rotation.z = fl;
+          }
+          if (a.armL && a.armR) {
+            var wv = (0.5 + 0.5 * Math.sin(t * 1.7)) * 0.11;
+            a.armL.rotation.z = -wv;
+            a.armR.rotation.z = wv;
+          }
         }
       }
     });
@@ -406,18 +973,49 @@
     mindLastBubbleAt = performance.now();
   }
 
+  function arCharComp() {
+    return arCharEl && arCharEl.components && arCharEl.components['icis-char3d'];
+  }
+
   function applyArChar(id, opts) {
     opts = opts || {};
     var c = CHARS[id];
     if (!arCharEl || !arBubbleEl) return;
-    var h = AR_CHAR_H;
-    var w = h * c.w / c.h;
-    arCharEl.setAttribute('width', w);
-    arCharEl.setAttribute('height', h);
-    arCharEl.setAttribute('alt', c.name);
-    arCharEl.setAttribute('src', c.sprite);
+    // 평면 a-image 대신 3D 모델 그룹 전환 (실시간으로 하트수달 ↔ 시원펭귄 ↔ 아이시스곰)
+    var comp = arCharComp();
+    if (comp) comp.setChar(id);
     updateArBubbleText(c, typeof opts.lineIdx === 'number' ? opts.lineIdx : 0);
     if (arAnim.found) arAnim.popAt = performance.now();
+  }
+
+  /* ---------- 3D 캐릭터 손가락 드래그 회전 (360° 둘러보기) ---------- */
+  var arDrag = { active: false, id: -1, x: 0, y: 0 };
+  function onArPointerDown(e) {
+    if (e.target && e.target.closest && e.target.closest('button, a, .ar-error, .modal')) return;
+    var comp = arCharComp();
+    if (!comp) return;
+    arDrag.active = true;
+    arDrag.id = e.pointerId;
+    arDrag.x = e.clientX;
+    arDrag.y = e.clientY;
+    comp.dragStart();
+    try { if (e.currentTarget && e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  function onArPointerMove(e) {
+    if (!arDrag.active || e.pointerId !== arDrag.id) return;
+    var comp = arCharComp();
+    if (!comp) return;
+    var dx = e.clientX - arDrag.x, dy = e.clientY - arDrag.y;
+    arDrag.x = e.clientX;
+    arDrag.y = e.clientY;
+    comp.dragBy(dx, dy);
+  }
+  function onArPointerUp(e) {
+    if (e.pointerId !== arDrag.id) return;
+    arDrag.active = false;
+    arDrag.id = -1;
+    var comp = arCharComp();
+    if (comp) comp.dragEnd();
   }
 
   /* ---------- A-Frame 씬 연결 ---------- */
@@ -439,6 +1037,16 @@
     }
     arScene.addEventListener('arReady', onArReady);
     arScene.addEventListener('arError', onArError);
+
+    // 손가락(마우스) 드래그로 3D 캐릭터 360° 회전
+    var mv = $('mindView');
+    if (mv && !mv.__icisDragWired) {
+      mv.__icisDragWired = true;
+      mv.addEventListener('pointerdown', onArPointerDown);
+      mv.addEventListener('pointermove', onArPointerMove);
+      mv.addEventListener('pointerup', onArPointerUp);
+      mv.addEventListener('pointercancel', onArPointerUp);
+    }
 
     applyArChar(state.char, { lineIdx: 0 });
     arAnim.found = false;
@@ -509,6 +1117,8 @@
     box.classList.toggle('found', mode === 'found');
     box.classList.toggle('scanning', mode === 'scanning');
     if (tip) tip.hidden = (mode === 'found');
+    var dragHint = $('mindDragHint');
+    if (dragHint) dragHint.hidden = (mode !== 'found');
     if (mode === 'found') {
       hint.textContent = '찾았다! ' + CHARS[state.char].name + ' 등장 💧';
     } else {
