@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>아이시스 × 크니쁘니 AR</title>
+  <meta name="description" content="아이시스 300ml 핑크 뚜껑의 QR을 비추면 크니쁘니 친구들이 뚜껑 위로 떠오르는 WebAR (MindAR) 데모" />
+  <meta name="theme-color" content="#49BAFF" />
+  <link rel="icon" type="image/png" href="face_heartbear.png" />
+  <link rel="preload" as="image" href="sprite_heartbear.png" />
+  <link rel="preload" as="image" href="icis_logo.png" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- A-Frame 1.5.0 + MindAR 1.2.5 (이미지 트래킹) : <a-scene>보다 먼저 실행되어야 해요 -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body data-mode="gate">
+
+  <!-- ======================================================================
+       첫 화면 (진입 게이트) : 로고 · e-라벨 · 캐릭터 3종 선택 · 버튼 2개
+       ====================================================================== -->
+  <section class="gate-screen" id="gate" aria-label="아이시스 AR 첫 화면">
+    <div class="sky-deco" aria-hidden="true">
+      <span class="cloud c1"></span>
+      <span class="cloud c2"></span>
+      <span class="cloud c3"></span>
+      <span class="sky-bubble b1"></span>
+      <span class="sky-bubble b2"></span>
+      <span class="sky-bubble b3"></span>
+      <span class="sky-bubble b4"></span>
+    </div>
+
+    <div class="gate-inner">
+      <header class="hero">
+        <div class="hero-top">
+          <span class="logo-pill"><img src="icis_logo.png" alt="아이시스" width="172" height="46" /></span>
+          <span class="hero-badge">AR 체험</span>
+        </div>
+        <h1 class="hero-title">병 뚜껑을 비추면,<br /><span class="hl">크니쁘니 친구들</span>이 쑥! 💧</h1>
+        <p class="hero-sub">아이시스 300ml 핑크 뚜껑의 QR을 카메라로 비춰 보세요.</p>
+
+        <div class="hero-stage" id="gatePreview">
+          <div class="stage-bubble" id="gateBubble">하트 뿅!</div>
+          <div class="stage-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="stage-ring" aria-hidden="true"></div>
+          <img class="stage-char" id="gateSprite" src="sprite_heartbear.png" alt="하트수달" width="380" height="620" />
+        </div>
+      </header>
+
+      <main class="gate-main">
+        <!-- 1. 캐릭터 선택 -->
+        <section class="card pick-card" aria-labelledby="pickTitle">
+          <h2 class="step-title" id="pickTitle"><span class="step-no">1</span>만날 친구를 골라 주세요</h2>
+          <div class="char-grid" id="charGrid" role="radiogroup" aria-label="캐릭터 선택">
+            <button class="char-card" type="button" role="radio" aria-checked="true" data-char="heartbear">
+              <span class="char-check" aria-hidden="true">✓</span>
+              <span class="char-thumb"><img src="face_heartbear.png" alt="" width="220" height="220" /></span>
+              <span class="char-name">하트수달</span>
+              <span class="char-tag">하트 뿅!</span>
+            </button>
+            <button class="char-card" type="button" role="radio" aria-checked="false" data-char="penguin">
+              <span class="char-check" aria-hidden="true">✓</span>
+              <span class="char-thumb"><img src="face_penguin.png" alt="" width="220" height="220" /></span>
+              <span class="char-name">시원펭귄</span>
+              <span class="char-tag">시원~!</span>
+            </button>
+            <button class="char-card" type="button" role="radio" aria-checked="false" data-char="icisbear">
+              <span class="char-check" aria-hidden="true">✓</span>
+              <span class="char-thumb"><img src="face_icisbear.png" alt="" width="220" height="220" /></span>
+              <span class="char-name">아이시스곰</span>
+              <span class="char-tag">아이시스!</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. 체험 방식 -->
+        <section class="card action-card" aria-labelledby="actTitle">
+          <h2 class="step-title" id="actTitle"><span class="step-no">2</span>어떻게 체험할까요?</h2>
+          <button class="big-btn primary" id="btnMind" type="button">
+            <span class="big-btn-icon" aria-hidden="true">📷</span>
+            <span class="big-btn-text">
+              <strong>AR로 병 뚜껑 비추기 (MindAR)</strong>
+              <small>핑크 뚜껑의 QR에 카메라를 대면 캐릭터가 뚜껑 위로 떠올라요</small>
+            </span>
+            <span class="big-btn-arrow" aria-hidden="true">→</span>
+          </button>
+          <button class="big-btn secondary" id="btnPhoto" type="button">
+            <span class="big-btn-icon" aria-hidden="true">✨</span>
+            <span class="big-btn-text">
+              <strong>간단 AR 포토로 보기</strong>
+              <small>마커 없이 카메라 위에 캐릭터를 띄워 드래그·확대하고 바로 찍어요</small>
+            </span>
+            <span class="big-btn-arrow" aria-hidden="true">→</span>
+          </button>
+          <p class="hint-small">🔒 카메라 영상은 기기 안에서만 쓰고 저장·전송하지 않아요<br />카메라 권한을 허용해 주세요.</p>
+        </section>
+
+        <!-- 제품 필수표기사항 (e-라벨) -->
+        <section class="card elabel-card" id="eLabelGate" aria-labelledby="eLabelTitle">
+          <h2 class="step-title" id="eLabelTitle"><span class="step-no info">i</span>제품 필수표기사항 (e-라벨)</h2>
+          <div class="elabel-wrap">
+            <table class="elabel-table">
+              <tbody>
+                <tr><th scope="row">제품명</th><td>아이시스 키즈 300ml</td></tr>
+                <tr><th scope="row">식품유형</th><td>먹는샘물</td></tr>
+                <tr><th scope="row">내용량</th><td>300ml</td></tr>
+                <tr><th scope="row">수원지</th><td>제조원·수원지 표기 영역</td></tr>
+                <tr><th scope="row">무기물질 함량</th><td>칼슘 · 나트륨 · 칼륨 · 마그네슘 표기 영역</td></tr>
+                <tr><th scope="row">용기·마개 재질</th><td>페트(무라벨) / 폴리에틸렌(PE)</td></tr>
+                <tr><th scope="row">보관·주의사항</th><td>직사광선을 피하고 서늘한 곳에 보관</td></tr>
+                <tr><th scope="row">고객상담</th><td>롯데칠성음료 고객센터 1522-8000</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note-small">※ 시안용 e-라벨입니다. 실제 출시 시 정확한 제조원·수원지·무기물질 함량이 반영돼요.</p>
+        </section>
+      </main>
+
+      <footer class="gate-foot">아이시스 × 크니쁘니 · WebAR Demo</footer>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       MindAR 모드 : 핑크 뚜껑 QR(targets.mind) 이미지 트래킹
+       ====================================================================== -->
+  <section class="ar-view" id="mindView" aria-label="MindAR 병 뚜껑 AR" hidden>
+    <a-scene id="arScene"
+      embedded
+      mindar-image="imageTargetSrc: targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; maxTrack: 1; missTolerance: 4; warmupTolerance: 3; filterMinCF: 0.0001; filterBeta: 0.001"
+      color-space="sRGB"
+      renderer="colorManagement: true; physicallyCorrectLights: true"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: false"
+      loading-screen="enabled: false">
+      <a-camera position="0 0 0" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>
+
+      <a-entity id="targetEntity" mindar-image-target="targetIndex: 0">
+        <!-- 뚜껑 둘레를 감도는 핑크 링 -->
+        <a-ring id="arRing" position="0 0.01 0.01" rotation="0 0 0" radius-inner="0.33" radius-outer="0.375"
+          material="shader: flat; color: #FF9FC4; opacity: 0.62; transparent: true; side: double"
+          icis-anim="kind: ring"></a-ring>
+
+        <!-- 말풍선 -->
+        <a-image id="arBubble" position="0 1.16 0.02" width="0.58" height="0.2175"
+          material="shader: flat; transparent: true; alphaTest: 0.02; side: double"
+          icis-anim="kind: bubble; baseY: 1.16; baseZ: 0.02"></a-image>
+
+        <!-- 캐릭터 (투명 PNG) -->
+        <a-image id="arChar" position="0 0.70 0.02" width="0.3677" height="0.60"
+          src="sprite_heartbear.png" alt="하트수달"
+          material="shader: flat; transparent: true; alphaTest: 0.02; side: double"
+          icis-anim="kind: char; baseY: 0.70; baseZ: 0.02"></a-image>
+
+        <!-- 물방울 이펙트 -->
+        <a-sphere class="ar-drop" position="0 0.70 0.03" radius="0.03"
+          material="shader: flat; color: #8FE0FF; opacity: 0.78; transparent: true"
+          icis-anim="kind: drop; phase: 0.08"></a-sphere>
+        <a-sphere class="ar-drop" position="0 0.70 0.03" radius="0.03"
+          material="shader: flat; color: #FFB2D3; opacity: 0.78; transparent: true"
+          icis-anim="kind: drop; phase: 0.24"></a-sphere>
+        <a-sphere class="ar-drop" position="0 0.70 0.03" radius="0.03"
+          material="shader: flat; color: #8FE0FF; opacity: 0.78; transparent: true"
+          icis-anim="kind: drop; phase: 0.42"></a-sphere>
+        <a-sphere class="ar-drop" position="0 0.70 0.03" radius="0.03"
+          material="shader: flat; color: #FFB2D3; opacity: 0.78; transparent: true"
+          icis-anim="kind: drop; phase: 0.60"></a-sphere>
+        <a-sphere class="ar-drop" position="0 0.70 0.03" radius="0.03"
+          material="shader: flat; color: #8FE0FF; opacity: 0.78; transparent: true"
+          icis-anim="kind: drop; phase: 0.78"></a-sphere>
+        <a-sphere class="ar-drop" position="0 0.70 0.03" radius="0.03"
+          material="shader: flat; color: #FFB2D3; opacity: 0.78; transparent: true"
+          icis-anim="kind: drop; phase: 0.92"></a-sphere>
+      </a-entity>
+    </a-scene>
+
+    <!-- 상단 바 -->
+    <div class="ar-topbar" id="mindBar">
+      <button class="bar-btn icon" id="mindBackBtn" type="button" aria-label="처음으로 돌아가기">←</button>
+      <span class="bar-spacer"></span>
+      <button class="bar-btn" id="mindInfoBtn" type="button">📋 필수표기</button>
+      <button class="bar-btn" id="mindSwapBtn" type="button">🐻 캐릭터 바꾸기</button>
+      <button class="bar-btn pink" id="mindMallBtn" type="button">🛒 칠성몰</button>
+    </div>
+
+    <!-- 스캔 안내 (화면 중앙) -->
+    <div class="mind-center scanning" id="mindScanBox" aria-live="polite">
+      <div class="scan-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p class="scan-label" id="mindHint">핑크 뚜껑의 QR을 화면 가운데에 맞춰 주세요</p>
+    </div>
+
+    <!-- 로딩 -->
+    <div class="ar-loading" id="mindLoading">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>카메라를 켜고 AR을 준비하고 있어요…</p>
+    </div>
+
+    <!-- 카메라 오류 -->
+    <div class="ar-error" id="mindError" hidden>
+      <div class="error-card">
+        <div class="err-emoji" aria-hidden="true">🥺</div>
+        <h3>카메라를 열 수 없어요</h3>
+        <p id="mindErrorMsg">카메라 권한을 허용했는지 확인해 주세요.</p>
+        <div class="err-actions">
+          <button class="pill-btn primary" id="mindRetryBtn" type="button">다시 시도</button>
+          <button class="pill-btn secondary" id="mindFallbackBtn" type="button">간단 AR 포토로 보기</button>
+          <button class="pill-btn ghost" id="mindErrorBackBtn" type="button">처음으로</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ar-bottom-note" id="mindTip">💡 뚜껑이 인식되면 캐릭터가 뚜껑 위로 떠올라요</div>
+  </section>
+
+  <!-- ======================================================================
+       간단 AR 포토 모드 : 후면 카메라 + 드래그/핀치 확대 + 물 주기 + 캡처 저장
+       ====================================================================== -->
+  <section class="ar-view" id="photoView" aria-label="간단 AR 포토" hidden>
+    <video class="photo-video" id="photoVideo" autoplay muted playsinline></video>
+    <div class="photo-fallback-bg" id="photoFallbackBg" hidden aria-hidden="true"></div>
+
+    <div class="photo-stage" id="photoStage">
+      <div class="photo-char-wrap" id="photoCharWrap">
+        <div class="photo-bubble" id="photoBubble">하트 뿅!</div>
+        <img class="photo-char" id="photoChar" src="sprite_heartbear.png" alt="하트수달" draggable="false" />
+      </div>
+      <div class="photo-drops" id="photoDrops" aria-hidden="true"></div>
+    </div>
+
+    <div class="ar-topbar" id="photoBar">
+      <button class="bar-btn icon" id="photoBackBtn" type="button" aria-label="처음으로 돌아가기">←</button>
+      <span class="bar-spacer"></span>
+      <button class="bar-btn" id="photoInfoBtn" type="button">📋 필수표기</button>
+      <button class="bar-btn" id="photoSwapBtn" type="button">🐻 캐릭터 바꾸기</button>
+      <button class="bar-btn pink" id="photoMallBtn" type="button">🛒 칠성몰</button>
+    </div>
+
+    <div class="photo-loading" id="photoLoading">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>카메라를 켜고 있어요…</p>
+    </div>
+
+    <div class="ar-error" id="photoError" hidden>
+      <div class="error-card">
+        <div class="err-emoji" aria-hidden="true">🥺</div>
+        <h3 id="photoErrorTitle">카메라를 열 수 없어요</h3>
+        <p id="photoErrorMsg">카메라 권한을 허용했는지 확인해 주세요.</p>
+        <div class="err-actions">
+          <button class="pill-btn primary" id="photoRetryBtn" type="button">다시 시도</button>
+          <button class="pill-btn secondary" id="photoBgBtn" type="button">배경으로 계속 체험하기</button>
+          <button class="pill-btn ghost" id="photoErrBackBtn" type="button">처음으로</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="photo-result" id="photoResult" hidden>
+      <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="photoResultTitle">
+        <h3 id="photoResultTitle">📸 찰칵! 사진이 완성됐어요</h3>
+        <img id="photoResultImg" alt="촬영된 AR 사진" />
+        <div class="result-actions">
+          <a class="pill-btn primary link" id="photoSaveLink" href="#" download="icis-ar.png">사진 저장</a>
+          <button class="pill-btn secondary" id="photoAgainBtn" type="button">계속 찍기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="photo-bottom" id="photoBottom">
+      <button class="round-btn" id="photoWaterBtn" type="button" aria-label="물 주기">
+        <span class="rb-emoji" aria-hidden="true">💧</span>물 주기
+      </button>
+      <button class="shutter" id="photoShootBtn" type="button" aria-label="사진 찍기">
+        <span class="shutter-core"><span>찰칵!</span></span>
+      </button>
+      <button class="round-btn" id="photoResetBtn" type="button" aria-label="위치 되돌리기">
+        <span class="rb-emoji" aria-hidden="true">↺</span>되돌리기
+      </button>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       공통 모달 : 필수표기 / 부모님 확인(칠성몰) / 캐릭터 바꾸기
+       ====================================================================== -->
+  <div class="modal" id="labelModal" hidden>
+    <div class="sheet-backdrop" data-close="labelModal"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="labelModalTitle">
+      <div class="sheet-head">
+        <h2 id="labelModalTitle">제품 필수표기사항 (e-라벨)</h2>
+        <button class="sheet-close" type="button" data-close="labelModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="elabel-wrap">
+        <table class="elabel-table">
+          <tbody>
+            <tr><th scope="row">제품명</th><td>아이시스 키즈 300ml</td></tr>
+            <tr><th scope="row">식품유형</th><td>먹는샘물</td></tr>
+            <tr><th scope="row">내용량</th><td>300ml</td></tr>
+            <tr><th scope="row">수원지</th><td>제조원·수원지 표기 영역</td></tr>
+            <tr><th scope="row">무기물질 함량</th><td>칼슘 · 나트륨 · 칼륨 · 마그네슘 표기 영역</td></tr>
+            <tr><th scope="row">용기·마개 재질</th><td>페트(무라벨) / 폴리에틸렌(PE)</td></tr>
+            <tr><th scope="row">보관·주의사항</th><td>직사광선을 피하고 서늘한 곳에 보관</td></tr>
+            <tr><th scope="row">고객상담</th><td>롯데칠성음료 고객센터 1522-8000</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note-small">※ 시안용 e-라벨입니다. 실제 출시 시 정확한 제조원·수원지·무기물질 함량이 반영돼요.</p>
+    </div>
+  </div>
+
+  <div class="modal" id="swapModal" hidden>
+    <div class="sheet-backdrop" data-close="swapModal"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="swapModalTitle">
+      <div class="sheet-head">
+        <h2 id="swapModalTitle">캐릭터 바꾸기</h2>
+        <button class="sheet-close" type="button" data-close="swapModal" aria-label="닫기">✕</button>
+      </div>
+      <p class="sheet-desc">바꿀 친구를 골라 주세요. 열려 있는 AR 화면에 바로 적용돼요.</p>
+      <div class="char-grid swap-grid" id="swapGrid" role="radiogroup" aria-label="캐릭터 바꾸기">
+        <button class="char-card" type="button" role="radio" aria-checked="true" data-char="heartbear">
+          <span class="char-check" aria-hidden="true">✓</span>
+          <span class="char-thumb"><img src="face_heartbear.png" alt="" width="220" height="220" /></span>
+          <span class="char-name">하트수달</span>
+          <span class="char-tag">하트 뿅!</span>
+        </button>
+        <button class="char-card" type="button" role="radio" aria-checked="false" data-char="penguin">
+          <span class="char-check" aria-hidden="true">✓</span>
+          <span class="char-thumb"><img src="face_penguin.png" alt="" width="220" height="220" /></span>
+          <span class="char-name">시원펭귄</span>
+          <span class="char-tag">시원~!</span>
+        </button>
+        <button class="char-card" type="button" role="radio" aria-checked="false" data-char="icisbear">
+          <span class="char-check" aria-hidden="true">✓</span>
+          <span class="char-thumb"><img src="face_icisbear.png" alt="" width="220" height="220" /></span>
+          <span class="char-name">아이시스곰</span>
+          <span class="char-tag">아이시스!</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="parentModal" hidden>
+    <div class="sheet-backdrop" data-close="parentModal"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="parentTitle">
+      <div class="sheet-head">
+        <h2 id="parentTitle">부모님 확인</h2>
+        <button class="sheet-close" type="button" data-close="parentModal" aria-label="닫기">✕</button>
+      </div>
+      <div id="parentQuiz">
+        <p class="parent-desc">칠성몰로 이동하기 전에 부모님이 계산을 풀어 주세요.</p>
+        <p class="parent-q" id="parentQuestion">7 + 4 = ?</p>
+        <div class="parent-opts" id="parentOpts"></div>
+        <p class="parent-msg" id="parentMsg" aria-live="polite"></p>
+      </div>
+      <div class="parent-done" id="parentDone" hidden>
+        <p class="parent-desc">정답이에요! 부모님 확인 완료 🎉<br />칠성몰에서 아이시스를 만나 보세요.</p>
+        <a class="pill-btn primary link" id="parentMallLink"
+          href="https://mall.lottechilsung.co.kr/products?keyword=%EC%95%84%EC%9D%B4%EC%8B%9C%EC%8A%A4&amp;page=1"
+          target="_blank" rel="noopener noreferrer">🛒 칠성몰에서 아이시스 보기 →</a>
+        <p class="note-small">※ 새 창이 자동으로 열리지 않았다면 위 버튼을 눌러 주세요.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
