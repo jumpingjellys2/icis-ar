@@ -1,0 +1,2151 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>아이시스 × 크니쁘니</title>
+<style>
+  /*
+    Visual direction (own-look):
+    Three things this page could be:
+    1) A sunny sky playground on a fluffy cloud above clear spring water (sky blue, soft white, Icis pink)
+    2) A wooden kindergarten toy shelf with chunky blocks
+    3) A glossy vinyl sticker sheet book
+    Chosen: (1) A sunny sky playground above clear spring water — matches Icis bottled water's freshness and the approved mockup aesthetic, featuring the real cutout official pink "아이시스" logo and all four real Knippni friends.
+    Ground: bright clear sky gradient (#49BAFF -> #9EE0FF -> #E6F8FF), translucent glossy bubbles, cloud stage, Icis pink accents (#F880AE).
+  */
+  :root {
+    --sky-top: #49BAFF;
+    --sky-mid: #9EE0FF;
+    --sky-bot: #E6F8FF;
+    --icis-blue: #1C9CEB;
+    --icis-pink: #F880AE;
+    --ink: #1F3347;
+    --ink-soft: #536B82;
+    --white: #FFFFFF;
+    --card-shadow: 0 10px 28px rgba(20, 110, 170, 0.16);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 54%, var(--sky-bot) 100%);
+    overflow-x: hidden;
+  }
+
+  .app {
+    position: relative;
+    max-width: 500px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+
+  /* Decorative clouds & glossy bubbles */
+  .bg-deco {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .bg-cloud {
+    position: absolute;
+    background: rgba(255,255,255,0.78);
+    border-radius: 999px;
+    filter: drop-shadow(0 6px 14px rgba(24,118,178,0.08));
+  }
+  .bg-cloud::before, .bg-cloud::after {
+    content: "";
+    position: absolute;
+    background: rgba(255,255,255,0.88);
+    border-radius: 50%;
+  }
+  .c1 { width: 92px; height: 32px; top: 38%; left: -18px; }
+  .c1::before { width: 42px; height: 42px; top: -18px; left: 16px; }
+  .c1::after { width: 32px; height: 32px; top: -12px; left: 46px; }
+  .c2 { width: 108px; height: 36px; top: 31%; right: -22px; }
+  .c2::before { width: 48px; height: 48px; top: -22px; left: 18px; }
+  .c2::after { width: 36px; height: 36px; top: -14px; left: 54px; }
+  .c3 { width: 118px; height: 36px; bottom: 26%; right: -30px; opacity: 0.72; }
+  .c3::before { width: 46px; height: 46px; top: -20px; left: 22px; }
+  .c3::after { width: 34px; height: 34px; top: -12px; left: 60px; }
+
+  .bubble {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.88), rgba(255,255,255,0.18));
+    border: 1.5px solid rgba(255,255,255,0.65);
+    animation: floatUp 9s ease-in-out infinite;
+  }
+  @keyframes floatUp {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  /* Top bar */
+  .topbar {
+    position: relative;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .info-btn {
+    min-height: 44px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 2px solid #FFFFFF;
+    background: rgba(255,255,255,0.94);
+    color: var(--ink);
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 12.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 4px 12px rgba(24,118,178,0.14);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .info-btn:active { transform: scale(0.94); }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icis-logo-img {
+    height: 30px;
+    width: auto;
+    object-fit: contain;
+    /* Crisp white sticker outline so official pink logo pops cleanly on sky blue */
+    filter:
+      drop-shadow(1.5px 0 0 #FFFFFF)
+      drop-shadow(-1.5px 0 0 #FFFFFF)
+      drop-shadow(0 1.5px 0 #FFFFFF)
+      drop-shadow(0 -1.5px 0 #FFFFFF)
+      drop-shadow(0 4px 8px rgba(24,118,178,0.18));
+  }
+
+  .water-pill .pill-unit { font-size: 12px; margin-left: -3px; opacity: 0.9; }
+  .water-pill {
+    min-height: 44px;
+    padding: 0 11px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.94);
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 4px 12px rgba(24,118,178,0.14);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 15px;
+    color: var(--icis-blue);
+    white-space: nowrap;
+  }
+
+  /* 4-character glossy bubble selector strip */
+  .char-strip {
+    position: relative;
+    z-index: 5;
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .char-bubble {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(255,255,255,0.88);
+    background: radial-gradient(circle at 30% 24%, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.28) 58%, rgba(255,255,255,0.42) 100%);
+    box-shadow: inset 0 2px 8px rgba(255,255,255,0.7), 0 6px 14px rgba(20,110,170,0.14);
+    padding: 0;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .char-bubble::after {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 11px;
+    width: 18px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.78);
+    transform: rotate(-28deg);
+    pointer-events: none;
+  }
+  .char-bubble img {
+    width: 82%;
+    height: 82%;
+    object-fit: contain;
+    object-position: bottom center;
+    transform: translateY(3px);
+    pointer-events: none;
+  }
+  .char-bubble:active { transform: scale(0.92); }
+  .char-bubble.active {
+    border: 3.5px solid #FFFFFF;
+    box-shadow:
+      0 0 0 3.5px rgba(255,255,255,0.45),
+      0 0 20px rgba(255,255,255,0.9),
+      inset 0 2px 10px rgba(255,255,255,0.85);
+    transform: scale(1.09);
+  }
+
+  /* Center stage */
+  .stage {
+    position: relative;
+    z-index: 4;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 0 6px;
+    min-height: 350px;
+  }
+
+  .level-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.94);
+    border-radius: 999px;
+    padding: 5px 13px;
+    box-shadow: 0 4px 14px rgba(24,118,178,0.12);
+    margin-bottom: 8px;
+  }
+  .level-text {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .xp-bar {
+    width: 88px;
+    height: 9px;
+    border-radius: 999px;
+    background: #DCEEF9;
+    overflow: hidden;
+  }
+  .xp-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #32B8FF, #F880AE);
+    transition: width 0.35s ease;
+  }
+
+  /* Pastel eco speech bubble above the character */
+  .speech {
+    position: relative;
+    min-height: 40px;
+    max-width: 100%;
+    padding: 8px 18px 8px 13px;
+    border-radius: 24px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #E9FCF3 55%, #DCF8EA 100%);
+    border: 2.5px solid #FFFFFF;
+    color: #17694C;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 15.5px;
+    letter-spacing: -0.01em;
+    filter: drop-shadow(0 6px 10px rgba(24, 118, 178, 0.16));
+    margin-bottom: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .speech-leaf {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -1px;
+  }
+  .speech-text {
+    display: inline-block;
+  }
+  .speech::after {
+    content: "";
+    position: absolute;
+    bottom: -8px;
+    left: 50%;
+    transform: translateX(-50%) rotate(45deg);
+    width: 14px;
+    height: 14px;
+    background: #DCF8EA;
+    border-right: 2.5px solid #FFFFFF;
+    border-bottom: 2.5px solid #FFFFFF;
+    border-radius: 0 0 3px 0;
+  }
+  .speech.pop { animation: popSpeech 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes popSpeech {
+    0% { transform: translateY(4px) scale(0.86); }
+    35% { transform: translateY(-10px) scale(1.06, 0.94); }
+    60% { transform: translateY(2px) scale(0.97, 1.04); }
+    80% { transform: translateY(-3px) scale(1.01, 0.99); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  .hero-wrap {
+    position: relative;
+    width: 280px;
+    height: 295px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    cursor: pointer;
+    padding-bottom: 24px;
+  }
+
+  .cloud-base {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 266px;
+    height: 70px;
+    pointer-events: none;
+    z-index: 1;
+    filter: drop-shadow(0 8px 18px rgba(24,118,178,0.14));
+  }
+
+  .hero-actor {
+    position: relative;
+    z-index: 2;
+    width: 200px;
+    height: 246px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    animation: idleBob 2.8s ease-in-out infinite;
+    filter: drop-shadow(0 12px 16px rgba(24,118,178,0.18));
+    transition: transform 0.12s ease;
+  }
+  .hero-wrap:active .hero-actor {
+    transform: scale(0.93) translateY(6px);
+  }
+  .hero-actor.jump {
+    animation: heroJump 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes idleBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+  }
+  @keyframes heroJump {
+    0% { transform: scale(1, 1) translateY(0); }
+    30% { transform: scale(1.08, 0.92) translateY(6px); }
+    60% { transform: scale(0.95, 1.07) translateY(-28px); }
+    100% { transform: scale(1, 1) translateY(0); }
+  }
+
+  .hero-img {
+    max-width: 100%;
+    max-height: 244px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    pointer-events: none;
+  }
+
+  /* Accessory overlays on top of real sprite */
+  .acc-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .acc-head {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-18%) rotate(15deg);
+    width: 68px;
+    height: 44px;
+  }
+  .acc-head.crown {
+    top: -18px;
+    transform: translateX(-50%);
+    width: 78px;
+    height: 46px;
+  }
+  /* Pink bottle-cap hat (fit per character) */
+  .acc-cap {
+    position: absolute;
+    top: var(--cap-top, -8px);
+    left: 50%;
+    width: var(--cap-w, 86px);
+    height: auto;
+    transform: translateX(-50%) rotate(var(--cap-rot, -4deg));
+    transform-origin: 50% 90%;
+    filter: drop-shadow(0 4px 5px rgba(190, 70, 120, 0.22));
+  }
+  .hero-actor[data-char="heartbear"] { --cap-top: -8px; --cap-w: 88px; --cap-rot: -5deg; }
+  .hero-actor[data-char="penguin"]   { --cap-top: -9px; --cap-w: 82px; --cap-rot: -3deg; }
+  .hero-actor[data-char="icisbear"]  { --cap-top: -8px; --cap-w: 88px; --cap-rot: 4deg; }
+  .acc-hand {
+    position: absolute;
+    right: -18px;
+    top: 98px;
+    width: 44px;
+    height: 68px;
+    transform: rotate(12deg);
+  }
+  .acc-body {
+    position: absolute;
+    bottom: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 170px;
+    height: 54px;
+  }
+
+  /* Floating burst particles */
+  .particle {
+    position: absolute;
+    z-index: 10;
+    pointer-events: none;
+    font-family: 'Jua', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    animation: burst 0.9s ease-out forwards;
+  }
+  @keyframes burst {
+    0% { opacity: 1; transform: translate(0, 0) scale(0.8); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.25); }
+  }
+
+  /* Bottom chunky circular dock matching mockup */
+  .dock {
+    position: relative;
+    z-index: 6;
+    background: rgba(255,255,255,0.96);
+    border: 3px solid #FFFFFF;
+    border-radius: 38px;
+    padding: 11px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 6px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .dock-btn {
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 2px;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .dock-circle {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+      inset 0 4px 10px rgba(255,255,255,0.45),
+      0 7px 14px rgba(20, 80, 120, 0.22);
+    transition: transform 0.1s ease;
+  }
+  .dock-btn:active .dock-circle { transform: scale(0.91) translateY(3px); }
+  .dc-water { background: radial-gradient(circle at 30% 25%, #84D9FF, #1C9CEB); }
+  .dc-item  { background: radial-gradient(circle at 30% 25%, #FFC0DA, #F86BA1); }
+  .dc-video { background: radial-gradient(circle at 30% 25%, #FFA298, #F04B4B); }
+  .dc-mall  { background: radial-gradient(circle at 30% 25%, #82E8C0, #16A873); }
+  .dock-badge {
+    position: absolute;
+    top: -6px;
+    right: -11px;
+    padding: 1px 5px 2px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #FFE27D 0%, #FFC53D 100%);
+    border: 2px solid #FFFFFF;
+    color: #7A4700;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 10.5px;
+    line-height: 1.15;
+    letter-spacing: 0;
+    white-space: nowrap;
+    box-shadow: 0 3px 6px rgba(150, 95, 0, 0.22);
+    pointer-events: none;
+  }
+  .water-pill.bump { animation: pillBump 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes pillBump {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.16); }
+    100% { transform: scale(1); }
+  }
+
+  .mall-links {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mall-links.unlocked { display: flex; }
+  .mall-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: 16px;
+    background: #16A873;
+    color: #FFFFFF;
+    text-decoration: none;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 15px;
+  }
+  .mall-link.sub {
+    background: #EAF8F2;
+    color: #107652;
+    border: 2px solid #B5E6D3;
+  }
+
+  /* Modal / Sheet */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(15, 43, 66, 0.45);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 14px 12px max(16px, env(safe-area-inset-bottom));
+  }
+  .backdrop.open { display: flex; }
+
+  .sheet {
+    width: 100%;
+    max-width: 496px;
+    max-height: 82dvh;
+    overflow-y: auto;
+    background: #FFFFFF;
+    border-radius: 28px;
+    padding: 20px 18px 22px;
+    box-shadow: 0 18px 48px rgba(10, 35, 60, 0.28);
+    animation: slideUp 0.22s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(28px); opacity: 0.7; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title {
+    margin: 0;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 20px;
+    color: var(--ink);
+  }
+  .close-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: #F0F5FA;
+    color: var(--ink);
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .close-btn:active { transform: scale(0.92); }
+
+  /* Shop grid */
+  .item-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .item-card {
+    border: 2.5px solid #E4EFF8;
+    border-radius: 20px;
+    padding: 12px 10px;
+    background: #F8FCFF;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+  }
+  .item-card.equipped {
+    border-color: var(--icis-pink);
+    background: #FFF3F8;
+  }
+  .item-grid > .item-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    width: calc(50% - 5px);
+    justify-self: center;
+  }
+  .item-name { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 14px; }
+  .item-desc { font-size: 11px; color: var(--ink-soft); line-height: 1.3; }
+  .item-action {
+    width: 100%;
+    min-height: 44px;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    background: var(--icis-blue);
+    color: #fff;
+  }
+  .item-action.equip { background: var(--icis-pink); }
+  .item-action.on { background: #2BB87E; }
+  .item-action:active { transform: scale(0.96); }
+
+  /* Mandatory label table */
+  .label-box {
+    border: 2px solid #D9ECF9;
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  .label-row {
+    display: grid;
+    grid-template-columns: 108px 1fr;
+    border-bottom: 1px solid #E8F2FA;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .label-row:last-child { border-bottom: none; }
+  .label-k { background: #F0F8FF; padding: 10px 12px; font-weight: 700; color: #2A5273; }
+  .label-v { padding: 10px 12px; color: var(--ink); }
+  .note-small { margin-top: 10px; font-size: 12px; color: var(--ink-soft); line-height: 1.45; }
+
+  /* Video / Parent gate */
+  .yt-card {
+    border: 2px solid #FFE0E0;
+    background: #FFF6F6;
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .yt-title { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 17px; color: #B82929; }
+  .yt-desc { font-size: 13px; color: var(--ink-soft); line-height: 1.45; }
+  .parent-gate { background: #F3F8FC; border-radius: 16px; padding: 14px; text-align: center; }
+  .parent-q { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 16px; margin-bottom: 10px; color: var(--ink); }
+  .parent-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .parent-opt {
+    min-height: 44px;
+    border-radius: 14px;
+    border: 2px solid #CFE4F5;
+    background: #FFFFFF;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 16px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .parent-opt:active { transform: scale(0.95); }
+  .yt-link {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    border-radius: 16px;
+    background: #EE3E3E;
+    color: #FFFFFF;
+    text-decoration: none;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 16px;
+  }
+  .yt-link.unlocked { display: flex; }
+
+  /* First-screen mandatory label (e-label) gate */
+  .entry-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: linear-gradient(180deg, #EBF8FF 0%, #FFFFFF 55%, #FFF4F9 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .entry-gate.hidden { display: none; }
+  .entry-card {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: auto 0;
+  }
+  .entry-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+  }
+  .entry-logo {
+    height: 36px;
+    width: auto;
+    object-fit: contain;
+  }
+  .entry-sub {
+    margin: 0;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 18px;
+    color: var(--ink);
+  }
+  .entry-mini-chars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 2px;
+  }
+  .entry-mini-chars img {
+    height: 70px;
+    width: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 10px rgba(24,118,178,0.14));
+  }
+  .entry-go-btn {
+    width: 100%;
+    min-height: 54px;
+    border: none;
+    border-radius: 20px;
+    background: linear-gradient(90deg, #32B8FF 0%, #F880AE 100%);
+    color: #FFFFFF;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 18px;
+    box-shadow: 0 10px 22px rgba(248, 128, 174, 0.32);
+    cursor: pointer;
+  }
+  .entry-go-btn:active { transform: scale(0.97); }
+
+  /* Eco & Icis quiz pill (below hero) */
+  .quiz-pill {
+    position: relative;
+    z-index: 5;
+    margin-top: 14px;
+    min-height: 48px;
+    padding: 0 15px 0 7px;
+    border-radius: 999px;
+    border: 2.5px solid #FFFFFF;
+    background: linear-gradient(180deg, #FFFFFF 0%, #E9FCF3 55%, #D6F7E6 100%);
+    color: #17694C;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: 0 8px 18px rgba(24, 118, 178, 0.18), inset 0 2px 6px rgba(255,255,255,0.85);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .quiz-pill:active { transform: scale(0.94); }
+  .quiz-pill-ico {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, #8DF0C2, #2BB87E);
+    color: #FFFFFF;
+    font-size: 21px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 2px;
+    box-shadow: inset 0 2px 5px rgba(255,255,255,0.4), 0 3px 6px rgba(22,138,92,0.28);
+  }
+  .quiz-pill-pt {
+    padding: 3px 8px 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #FFE27D 0%, #FFC53D 100%);
+    border: 1.5px solid #FFFFFF;
+    color: #7A4700;
+    font-size: 12.5px;
+    line-height: 1.1;
+    box-shadow: 0 2px 5px rgba(150,95,0,0.2);
+  }
+
+  /* Eco & Icis Quiz Modal */
+  .quiz-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .quiz-step {
+    padding: 4px 11px 5px;
+    border-radius: 999px;
+    background: #EAF7FF;
+    color: #1B7FC4;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 13px;
+  }
+  .quiz-pt {
+    padding: 4px 11px 5px;
+    border-radius: 999px;
+    background: #FFF6DA;
+    border: 1.5px solid #FFE08A;
+    color: #8A5A00;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .quiz-pt.done {
+    background: #EAF8F2;
+    border-color: #B5E6D3;
+    color: #107652;
+  }
+  .quiz-card {
+    border-radius: 22px;
+    padding: 18px 16px 17px;
+    background: linear-gradient(180deg, #F1FBF6 0%, #E4F7EE 100%);
+    border: 2.5px solid #D3F2E2;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .quiz-emoji { font-size: 30px; line-height: 1; margin-bottom: 8px; }
+  .quiz-q {
+    margin: 0;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 19px;
+    line-height: 1.4;
+    color: var(--ink);
+    word-break: keep-all;
+  }
+  .quiz-opts { display: flex; flex-direction: column; gap: 10px; }
+  .quiz-opt {
+    width: 100%;
+    min-height: 58px;
+    padding: 12px 14px;
+    border-radius: 20px;
+    border: 2.5px solid #D9ECF9;
+    background: #F8FCFF;
+    color: var(--ink);
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 16.5px;
+    line-height: 1.3;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    word-break: keep-all;
+  }
+  .quiz-opt:active { transform: scale(0.98); }
+  .quiz-opt:disabled { cursor: default; }
+  .quiz-opt-num {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #E4F2FC;
+    color: #1B7FC4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+  }
+  .quiz-opt.correct {
+    border-color: #2BB87E;
+    background: #E9FBF3;
+    color: #146B4D;
+  }
+  .quiz-opt.correct .quiz-opt-num { background: #2BB87E; color: #FFFFFF; }
+  .quiz-opt.wrong {
+    border-color: #FFB4B4;
+    background: #FFF3F3;
+    color: #A84040;
+    animation: quizShake 0.32s ease;
+  }
+  .quiz-opt.wrong .quiz-opt-num { background: #FF8A8A; color: #FFFFFF; }
+  @keyframes quizShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+  .quiz-result {
+    display: none;
+    margin-top: 12px;
+    border-radius: 18px;
+    padding: 12px 14px;
+  }
+  .quiz-result.show { display: block; animation: quizPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .quiz-result.ok { background: #F1FBF6; border: 2px solid #B6EBD4; text-align: center; }
+  .quiz-result.again { background: #FFF8EC; border: 2px solid #FFE2A8; text-align: center; }
+  @keyframes quizPop {
+    from { transform: scale(0.9); opacity: 0.4; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .quiz-cheer {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 17px;
+    color: #146B4D;
+  }
+  .quiz-gain {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 3px 11px 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #FFE27D 0%, #FFC53D 100%);
+    border: 1.5px solid #FFFFFF;
+    color: #7A4700;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 14.5px;
+    box-shadow: 0 2px 5px rgba(150,95,0,0.2);
+  }
+  .quiz-done {
+    margin-top: 6px;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 13.5px;
+    color: #107652;
+    line-height: 1.4;
+  }
+  .quiz-tip {
+    margin-top: 8px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: #43607A;
+  }
+  .quiz-again-text {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 16px;
+    color: #A65E12;
+  }
+  .quiz-next {
+    display: none;
+    width: 100%;
+    min-height: 50px;
+    margin-top: 12px;
+    border: none;
+    border-radius: 18px;
+    background: linear-gradient(90deg, #32B8FF 0%, #F880AE 100%);
+    color: #FFFFFF;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 16.5px;
+    box-shadow: 0 8px 18px rgba(248, 128, 174, 0.28);
+    cursor: pointer;
+  }
+  .quiz-next.show { display: block; }
+  .quiz-next:active { transform: scale(0.97); }
+
+  .quiz-body[hidden] { display: none; }
+  .quiz-complete {
+    padding: 14px 4px 2px;
+    text-align: center;
+    animation: quizPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .quiz-complete[hidden] { display: none; }
+  .quiz-complete-emoji {
+    font-size: 58px;
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+  .quiz-complete-title {
+    margin: 0;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 24px;
+    line-height: 1.3;
+    color: var(--ink);
+    word-break: keep-all;
+  }
+  .quiz-complete-sub {
+    margin: 6px 0 0;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 16.5px;
+    line-height: 1.4;
+    color: #43607A;
+  }
+  .quiz-complete-pt {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 6px 14px 7px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #FFE27D 0%, #FFC53D 100%);
+    border: 1.5px solid #FFFFFF;
+    color: #7A4700;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 15px;
+    box-shadow: 0 2px 5px rgba(150,95,0,0.2);
+  }
+  .quiz-complete-pt.already {
+    background: #EAF8F2;
+    border-color: #B5E6D3;
+    color: #107652;
+    box-shadow: none;
+  }
+  .quiz-complete-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .quiz-complete-close {
+    width: 100%;
+    min-height: 52px;
+    border: none;
+    border-radius: 18px;
+    background: linear-gradient(90deg, #32B8FF 0%, #F880AE 100%);
+    color: #FFFFFF;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 17px;
+    box-shadow: 0 8px 18px rgba(248, 128, 174, 0.28);
+    cursor: pointer;
+  }
+  .quiz-complete-close:active { transform: scale(0.97); }
+  .quiz-complete-retry {
+    width: 100%;
+    min-height: 48px;
+    border: 2px solid #D9ECF9;
+    border-radius: 18px;
+    background: #F8FCFF;
+    color: #1B7FC4;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .quiz-complete-retry:active { transform: scale(0.97); }
+
+  /* Shop tabs (꾸미기 | 쿠폰 교환) */
+  .seg-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: #EFF6FC;
+    margin-bottom: 14px;
+  }
+  .seg-tab {
+    min-height: 44px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .seg-tab.active {
+    background: #FFFFFF;
+    color: #1B7FC4;
+    box-shadow: 0 3px 10px rgba(24, 118, 178, 0.16);
+  }
+  .seg-tab:active { transform: scale(0.97); }
+
+  /* Coupon exchange */
+  .coupon-balance {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: linear-gradient(90deg, #EAF7FF 0%, #F1FBF6 100%);
+    margin-bottom: 10px;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+  }
+  .coupon-balance-label { font-size: 13.5px; color: var(--ink-soft); }
+  .coupon-balance-val { font-size: 17px; color: var(--icis-blue); }
+  .coupon-list { display: flex; flex-direction: column; gap: 10px; }
+  .coupon-card {
+    border: 2.5px solid #E4EFF8;
+    border-radius: 20px;
+    padding: 12px 12px 12px 14px;
+    background: #F8FCFF;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .coupon-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .coupon-name {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 15px;
+    line-height: 1.3;
+    color: var(--ink);
+    word-break: keep-all;
+  }
+  .coupon-cost { font-size: 13px; color: #1B7FC4; font-weight: 700; }
+  .coupon-btn {
+    flex: none;
+    min-height: 48px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #FF9BC2 0%, #F86BA1 100%);
+    color: #FFFFFF;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 14.5px;
+    box-shadow: 0 5px 12px rgba(248, 107, 161, 0.28);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .coupon-btn:active { transform: scale(0.95); }
+  .coupon-btn.dim { background: #E3EEF6; color: #6E869C; box-shadow: none; }
+  .coupon-gate { display: none; margin-top: 10px; }
+  .coupon-gate.open { display: block; animation: quizPop 0.2s ease; }
+  .coupon-gate .parent-q { margin-bottom: 8px; }
+  .coupon-cancel {
+    margin-top: 6px;
+    width: 100%;
+    min-height: 44px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+  .coupon-box-title {
+    margin: 16px 0 8px;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .coupon-box { display: flex; flex-direction: column; gap: 8px; }
+  .coupon-empty {
+    padding: 14px;
+    border-radius: 16px;
+    border: 2px dashed #D9ECF9;
+    background: #F8FCFF;
+    color: var(--ink-soft);
+    font-size: 13px;
+    text-align: center;
+  }
+  .my-coupon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 12px 12px 14px;
+    border-radius: 18px;
+    border: 2px dashed #F7A8C9;
+    background: linear-gradient(180deg, #FFF8FC 0%, #FFF1F7 100%);
+  }
+  .my-coupon-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .my-coupon-name { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 14.5px; color: var(--ink); }
+  .my-coupon-code {
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.05em;
+    color: #C2417F;
+    font-variant-numeric: tabular-nums;
+    /* plain selectable text so the code can be press-and-hold copied on the phone */
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+    cursor: text;
+  }
+  .my-coupon-date { font-size: 11.5px; color: var(--ink-soft); }
+  .coupon-copy {
+    flex: none;
+    min-height: 44px;
+    padding: 0 13px;
+    border-radius: 14px;
+    border: 2px solid #F7C4DC;
+    background: #FFFFFF;
+    color: #C2417F;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+  .coupon-copy:active { transform: scale(0.95); }
+  .water-pill { cursor: pointer; }
+  .water-pill:active { transform: scale(0.95); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: max(68px, calc(env(safe-area-inset-top) + 56px));
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    z-index: 80;
+    background: rgba(31, 51, 71, 0.92);
+    color: #FFFFFF;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+  <div class="bg-deco" aria-hidden="true">
+    <div class="bg-cloud c1"></div>
+    <div class="bg-cloud c2"></div>
+    <div class="bg-cloud c3"></div>
+    <div class="bubble" style="width:28px;height:28px;top:36%;left:12%;"></div>
+    <div class="bubble" style="width:18px;height:18px;top:46%;right:14%;animation-delay:-2s;"></div>
+    <div class="bubble" style="width:36px;height:36px;bottom:28%;left:8%;animation-delay:-4s;"></div>
+    <div class="bubble" style="width:22px;height:22px;bottom:36%;right:12%;animation-delay:-1s;"></div>
+  </div>
+
+  <div class="app">
+    <!-- Top bar -->
+    <header class="topbar">
+      <button class="info-btn" id="openInfoBtn" type="button" aria-label="필수표기사항 보기">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        필수표기
+      </button>
+
+      <div class="brand-wrap">
+        <img class="icis-logo-img" src="icis_logo.png" alt="아이시스" />
+      </div>
+
+      <div class="water-pill" id="waterPill" role="button" tabindex="0" aria-label="보유 아이시스 포인트 · 쿠폰 교환 열기">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#32B8FF"><path d="M12 2.5C8.2 7.8 5 11.4 5 15a7 7 0 0 0 14 0c0-3.6-3.2-7.2-7-12.5z"/></svg>
+        <span id="waterCount">20</span><span class="pill-unit">P</span>
+      </div>
+    </header>
+
+    <!-- 4-character glossy bubble selector -->
+    <section class="char-strip" id="charStrip" aria-label="크니쁘니 캐릭터 선택"></section>
+
+    <!-- Main stage -->
+    <main class="stage">
+      <div class="level-badge">
+        <span class="level-text" id="levelLabel">Lv.1 아기방울</span>
+        <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width: 20%;"></div></div>
+      </div>
+
+      <div class="speech" id="speechBubble" aria-live="polite">
+        <svg class="speech-leaf" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20.5 3.2C11.9 3.6 6.4 6.8 5.1 13.3c-.9 4.2 2.3 6.6 5.2 4.9 4.6-2.7 6.4-8.2 10.2-15z" fill="#5AD297"/>
+          <path d="M7.6 20.7c2.9-5.3 6.9-9.2 11.4-12.6" fill="none" stroke="#2C9F6B" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span class="speech-text" id="speechText">뚜껑이랑 병은 따로 버려 줘!</span>
+      </div>
+
+      <div class="hero-wrap" id="heroWrap" role="button" tabindex="0" aria-label="캐릭터 쓰다듬기">
+        <svg class="cloud-base" viewBox="0 0 270 72" aria-hidden="true">
+          <ellipse cx="135" cy="52" rx="116" ry="18" fill="#FFFFFF" opacity="0.94"/>
+          <circle cx="62" cy="42" r="24" fill="#FFFFFF"/>
+          <circle cx="106" cy="30" r="30" fill="#FFFFFF"/>
+          <circle cx="162" cy="28" r="28" fill="#FFFFFF"/>
+          <circle cx="206" cy="40" r="24" fill="#FFFFFF"/>
+          <ellipse cx="135" cy="48" rx="94" ry="12" fill="#DCEFFF" opacity="0.72"/>
+        </svg>
+
+        <div class="hero-actor" id="heroActor">
+          <img class="hero-img" id="heroImg" src="sprite_heartbear.png" alt="하트수달" />
+          <div class="acc-layer" id="accLayer"></div>
+        </div>
+      </div>
+
+      <button class="quiz-pill" id="openQuizBtn" type="button" aria-label="친환경 & 아이시스 퀴즈 풀기, 하루 한 번 10포인트">
+        <span class="quiz-pill-ico" aria-hidden="true">?</span>
+        <span>퀴즈 풀기</span>
+        <span class="quiz-pill-pt">+10P</span>
+      </button>
+    </main>
+
+    <!-- Bottom circular dock -->
+    <nav class="dock" aria-label="주요 메뉴">
+      <button class="dock-btn" id="feedWaterBtn" type="button">
+        <div class="dock-circle dc-water">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 2.5C7.9 8.1 5 11.7 5 15.2a7 7 0 0 0 14 0c0-3.5-2.9-7.1-7-12.7z"/><path d="M9.5 15.5a3 3 0 0 0 2.5 2.5" stroke="#1C9CEB" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+        </div>
+        물 주기
+      </button>
+      <button class="dock-btn" id="openItemBtn" type="button">
+        <div class="dock-circle dc-item">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M12 4L6 17h12L12 4z" fill="#FFFFFF"/><circle cx="12" cy="4" r="2" fill="#FFFFFF"/><path d="M7.8 13l8.4-2.8" stroke="#F86BA1" stroke-width="1.8" stroke-linecap="round"/><path d="M5 17.5c2 1.2 12 1.2 14 0" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </div>
+        꾸미기
+      </button>
+      <button class="dock-btn" id="openVideoBtn" type="button">
+        <div class="dock-circle dc-video">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="#FFFFFF"><rect x="2.5" y="5" width="19" height="14" rx="4.5"/><polygon points="10,9 16,12 10,15" fill="#F04B4B"/></svg>
+          <span class="dock-badge" aria-label="하루 1회 5포인트">+5P</span>
+        </div>
+        영상 보기
+      </button>
+      <button class="dock-btn" id="openMallBtn" type="button">
+        <div class="dock-circle dc-mall">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span class="dock-badge" aria-label="하루 1회 10포인트">+10P</span>
+        </div>
+        칠성몰
+      </button>
+    </nav>
+  </div>
+
+  <!-- Info Modal (Mandatory Label) -->
+  <div class="backdrop" id="infoModal">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="필수표기사항">
+      <div class="sheet-head">
+        <h2 class="sheet-title">제품 필수표기사항 (시안)</h2>
+        <button class="close-btn" data-close="infoModal" type="button">×</button>
+      </div>
+      <div class="label-box">
+        <div class="label-row"><div class="label-k">제품명</div><div class="label-v">아이시스 키즈 (크니쁘니 에디션)</div></div>
+        <div class="label-row"><div class="label-k">식품유형</div><div class="label-v">먹는샘물</div></div>
+        <div class="label-row"><div class="label-k">내용량</div><div class="label-v">200ml / 300ml (확정 전 예시)</div></div>
+        <div class="label-row"><div class="label-k">수원지</div><div class="label-v">제조원·수원지 표기 영역</div></div>
+        <div class="label-row"><div class="label-k">무기물질 함량</div><div class="label-v">칼슘 / 나트륨 / 칼륨 / 마그네슘 표기 영역</div></div>
+        <div class="label-row"><div class="label-k">용기·마개 재질</div><div class="label-v">페트(무라벨) / 폴리에틸렌(PE)</div></div>
+        <div class="label-row"><div class="label-k">보관·주의사항</div><div class="label-v">직사광선을 피하고 서늘한 곳에 보관</div></div>
+        <div class="label-row"><div class="label-k">고객상담</div><div class="label-v">롯데칠성음료 고객센터 (실제 출시 시 확정 정보 적용)</div></div>
+      </div>
+      <p class="note-small">※ 실제 제품 출시 시에는 식품표시광고법·e-라벨(QR) 기준에 맞춰 상단 또는 첫 화면에서 바로 열람되도록 구성하고, 정확한 제조원·수원지·영양성분 값을 적용합니다.</p>
+    </div>
+  </div>
+
+  <!-- Dress-up / Items + Coupon Exchange Modal -->
+  <div class="backdrop" id="itemModal">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="아이시스 아이템 꾸미기 및 쿠폰 교환">
+      <div class="sheet-head">
+        <h2 class="sheet-title" id="shopTitle">아이시스 아이템 꾸미기</h2>
+        <button class="close-btn" data-close="itemModal" type="button">×</button>
+      </div>
+      <div class="seg-tabs" role="tablist" aria-label="꾸미기 또는 쿠폰 교환">
+        <button class="seg-tab active" id="tabDeco" data-tab="deco" role="tab" aria-selected="true" type="button">꾸미기</button>
+        <button class="seg-tab" id="tabCoupon" data-tab="coupon" role="tab" aria-selected="false" type="button">쿠폰 교환</button>
+      </div>
+
+      <div id="decoPane" role="tabpanel">
+        <div class="item-grid" id="itemGrid"></div>
+        <p class="note-small">💡 물 주기(+5)나 영상 보기(+5P)·칠성몰(+10P)·퀴즈 풀기(+10P)로 모은 물방울로 아이템을 열어보세요!</p>
+      </div>
+
+      <div id="couponPane" role="tabpanel" hidden>
+        <div class="coupon-balance">
+          <span class="coupon-balance-label">지금 모은 물방울</span>
+          <span class="coupon-balance-val">💧 <b id="couponBalance">20</b>P</span>
+        </div>
+        <div class="coupon-list" id="couponList"></div>
+        <div class="parent-gate coupon-gate" id="couponGate">
+          <div class="parent-q">🔒 부모님 확인: <strong>6 + 3 = ?</strong></div>
+          <div class="parent-opts">
+            <button class="parent-opt coupon-opt" data-ans="8" type="button">8</button>
+            <button class="parent-opt coupon-opt" data-ans="9" type="button">9</button>
+            <button class="parent-opt coupon-opt" data-ans="10" type="button">10</button>
+          </div>
+          <button class="coupon-cancel" id="couponGateCancel" type="button">취소</button>
+        </div>
+        <h3 class="coupon-box-title">🎟️ 내 쿠폰함</h3>
+        <div class="coupon-box" id="couponBox"></div>
+        <p class="note-small">* 실제 캠페인 오픈 시 칠성몰에서 쓸 수 있는 할인쿠폰이 발급돼요 (시안)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Eco & Icis Quiz Modal -->
+  <div class="backdrop" id="quizModal">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="아이시스 퀴즈">
+      <div class="sheet-head">
+        <h2 class="sheet-title">아이시스 퀴즈</h2>
+        <button class="close-btn" data-close="quizModal" type="button">×</button>
+      </div>
+      <div class="quiz-body" id="quizBody">
+        <div class="quiz-top">
+          <span class="quiz-step" id="quizStep">Q 1 / 5</span>
+          <span class="quiz-pt" id="quizPt">정답이면 +10P</span>
+        </div>
+        <div class="quiz-card">
+          <div class="quiz-emoji" id="quizEmoji" aria-hidden="true">♻️</div>
+          <h3 class="quiz-q" id="quizQuestion"></h3>
+        </div>
+        <div class="quiz-opts" id="quizOpts"></div>
+        <div class="quiz-result" id="quizResult" aria-live="polite"></div>
+        <button class="quiz-next" id="quizNextBtn" type="button">다음 문제 보기 →</button>
+      </div>
+      <div class="quiz-complete" id="quizComplete" aria-live="polite" hidden>
+        <div class="quiz-complete-emoji" aria-hidden="true">🎉</div>
+        <h3 class="quiz-complete-title">아이시스 퀴즈 완료!</h3>
+        <p class="quiz-complete-sub">5문제 모두 맞혔어요!</p>
+        <div class="quiz-complete-pt" id="quizCompletePt">💧 +10P 적립 완료!</div>
+        <div class="quiz-complete-actions">
+          <button class="quiz-complete-close" id="quizCompleteClose" type="button">닫기</button>
+          <button class="quiz-complete-retry" id="quizCompleteRetry" type="button">다시 풀기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Modal (with Parent Gate) -->
+  <div class="backdrop" id="videoModal">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="크니쁘니 유튜브 영상">
+      <div class="sheet-head">
+        <h2 class="sheet-title">크니쁘니와 친구들 영상</h2>
+        <button class="close-btn" data-close="videoModal" type="button">×</button>
+      </div>
+      <div class="yt-card">
+        <div class="yt-title">공식 유튜브 채널 연결</div>
+        <div class="yt-desc">물 마시기 송, 동요, 율동, 식습관 애니메이션 등 아이들이 좋아하는 <strong>크니쁘니와 친구들</strong> 공식 채널로 이동해요.</div>
+        <div class="parent-gate" id="parentGate">
+          <div class="parent-q">🔒 부모님 확인: <strong>3 + 2 = ?</strong></div>
+          <div class="parent-opts">
+            <button class="parent-opt" data-ans="4" type="button">4</button>
+            <button class="parent-opt" data-ans="5" type="button">5</button>
+            <button class="parent-opt" data-ans="7" type="button">7</button>
+          </div>
+        </div>
+        <a class="yt-link" id="ytRealLink" href="https://www.youtube.com/channel/UCnKyjmpTUbNZoclI4c3csrg" target="_blank" rel="noopener">
+          ▶ 크니쁘니와 친구들 유튜브 열기
+        </a>
+      </div>
+      <p class="note-small">※ 아이가 실수로 다른 영상으로 넘어가지 않도록 간단한 ‘부모님 확인’ 단계를 넣었어요.</p>
+    </div>
+  </div>
+
+  <!-- Chilsung Mall Modal (with Parent Gate) -->
+  <div class="backdrop" id="mallModal">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="칠성몰 아이시스 구매">
+      <div class="sheet-head">
+        <h2 class="sheet-title">칠성몰 아이시스 바로가기</h2>
+        <button class="close-btn" data-close="mallModal" type="button">×</button>
+      </div>
+      <div class="yt-card" style="border-color:#C7EFE0;background:#F4FCF8;">
+        <div class="yt-title" style="color:#107652;">롯데칠성 공식 직영몰 · 칠성몰</div>
+        <div class="yt-desc">아이시스 200ml 미니 생수, 유아가구 세트, 정기구독 등 공식 판매 페이지로 바로 연결돼요.</div>
+        <div class="parent-gate" id="mallParentGate">
+          <div class="parent-q">🔒 부모님 확인: <strong>4 + 3 = ?</strong></div>
+          <div class="parent-opts">
+            <button class="parent-opt mall-opt" data-ans="6" type="button">6</button>
+            <button class="parent-opt mall-opt" data-ans="7" type="button">7</button>
+            <button class="parent-opt mall-opt" data-ans="8" type="button">8</button>
+          </div>
+        </div>
+        <div class="mall-links" id="mallLinks">
+          <a class="mall-link" href="https://mall.lottechilsung.co.kr/products?keyword=%EC%95%84%EC%9D%B4%EC%8B%9C%EC%8A%A4&page=1" target="_blank" rel="noopener">
+            <span>🛒 아이시스 전체 상품 보기</span><span>→</span>
+          </a>
+          <a class="mall-link sub" href="https://mall.lottechilsung.co.kr/product-detail?productNo=124102631" target="_blank" rel="noopener">
+            <span>👶 1.0L(12)+200ml(20) 유아가구</span><span>10,900원</span>
+          </a>
+          <a class="mall-link sub" href="https://mall.lottechilsung.co.kr/product-detail?productNo=124099132" target="_blank" rel="noopener">
+            <span>💧 아이시스 200ml (40페트)</span><span>10,400원</span>
+          </a>
+        </div>
+      </div>
+      <p class="note-small">※ 아이가 실수로 결제 화면으로 넘어가지 않도록 ‘부모님 확인’ 단계를 거치도록 구성했어요. (표시 가격은 2026-12-22 기준 칠성몰 일반가)</p>
+    </div>
+  </div>
+
+  <!-- First-screen Mandatory Label (e-Label Entry) -->
+  <section class="entry-gate" id="entryGate" aria-label="제품 필수표기사항">
+    <div class="entry-card">
+      <div class="entry-head">
+        <img class="entry-logo" src="icis_logo.png" alt="아이시스" />
+        <h1 class="entry-sub">제품 필수표기사항 (e-라벨)</h1>
+        <div class="entry-mini-chars" aria-hidden="true">
+          <img src="sprite_heartbear.png" alt="" />
+          <img src="sprite_penguin.png" alt="" />
+          <img src="sprite_icisbear.png" alt="" />
+        </div>
+      </div>
+
+      <div class="label-box">
+        <div class="label-row"><div class="label-k">제품명</div><div class="label-v">아이시스 키즈 (300ml)</div></div>
+        <div class="label-row"><div class="label-k">식품유형</div><div class="label-v">먹는샘물 (무라벨)</div></div>
+        <div class="label-row"><div class="label-k">내용량</div><div class="label-v">300ml</div></div>
+        <div class="label-row"><div class="label-k">수원지</div><div class="label-v">제조원·수원지 표기 영역</div></div>
+        <div class="label-row"><div class="label-k">무기물질 함량</div><div class="label-v">칼슘 / 나트륨 / 칼륨 / 마그네슘 표기 영역</div></div>
+        <div class="label-row"><div class="label-k">용기·마개 재질</div><div class="label-v">페트(무라벨) / 폴리에틸렌(PE)</div></div>
+        <div class="label-row"><div class="label-k">보관·주의사항</div><div class="label-v">직사광선을 피하고 서늘한 곳에 보관</div></div>
+        <div class="label-row"><div class="label-k">고객상담</div><div class="label-v">롯데칠성음료 고객센터 1522-8000</div></div>
+      </div>
+
+      <button class="entry-go-btn" id="enterGameBtn" type="button">캐릭터 친구들과 놀러 가기 →</button>
+      <p class="note-small" style="margin:0;text-align:center;">※ 시안용 e-라벨 화면입니다. 실제 출시 시 정확한 제조원·수원지·무기물질 함량이 적용되며, 상단 [필수표기] 버튼으로 언제든 다시 볼 수 있어요.</p>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const CHARS = {
+    heartbear: { id: 'heartbear', name: '하트수달',   face: 'face_heartbear.png', sprite: 'sprite_heartbear.png', lines: ['하트 뿅! 물 한 모금 마실래?', '꿀꺽꿀꺽! 마음이 촉촉해!', '오늘도 같이 힘내자!'] },
+    penguin:   { id: 'penguin',   name: '시원펭귄',   face: 'face_penguin.png',   sprite: 'sprite_penguin.png',   lines: ['우와~ 시원해!', '물 마시고 쑥쑥 크자!', '빙글빙글 신난다!'] },
+    icisbear:  { id: 'icisbear',  name: '아이시스곰', face: 'face_icisbear.png',  sprite: 'sprite_icisbear.png',  lines: ['아이시스랑 반가워!', '시원한 물 최고야!', '멋진 하루 보내!'] }
+  };
+
+  const ITEMS = [
+    { id: 'pink_cap',    slot: 'head', name: '핑크 뚜껑 모자',   desc: '아이시스 핑크 병뚜껑',   cost: 10 },
+    { id: 'ice_crown',   slot: 'head', name: '얼음 왕관',       desc: '반짝반짝 맑은 왕관',   cost: 10 },
+    { id: 'mini_bottle', slot: 'hand', name: '미니 아이시스 병', desc: '손에 쏙 200ml 물병',   cost: 10 }
+  ];
+
+  // 친환경 심플 말풍선 문구 (딱 2개 — 번갈아 전환)
+  const ECO_LINES = [
+    '뚜껑이랑 병은 따로 버려 줘!',
+    '잘 버려 주면 다시 만날 수 있어!'
+  ];
+  let ecoIndex = 0;
+
+  // 아이시스 퀴즈 (사실 기반 5문제, 2지선다)
+  const QUIZ = [
+    { emoji: '🏷️', q: '아이시스 무라벨 병의 제품 정보·유통기한은 어디에 있을까요?',
+      correct: '병뚜껑이나 묶음 포장에!', wrong: '병 바닥 안쪽에 숨어 있어요!',
+      tip: '비닐 라벨을 떼는 대신, 병뚜껑과 묶음 포장에 필수 정보를 표시했어요!' },
+    { emoji: '♻️', q: '다 마신 투명 페트병의 \'뚜껑\'은 어떻게 버릴까요?',
+      correct: '따로 떼어 플라스틱류로!', wrong: '병에 꽉 닫은 채 그대로!',
+      tip: '페트병 몸체(PET)와 뚜껑(PP·PE)은 재질이 달라 분리해 버리는 게 가장 좋아요!' },
+    { emoji: '👣', q: '투명 페트병을 꾹 눌러 납작하게 버리는 가장 큰 이유는?',
+      correct: '부피를 줄여 수거·운반을 쉽게 하려고!', wrong: '플라스틱을 더 빨리 녹이려고!',
+      tip: '납작하게 줄이면 한 번에 더 많이 옮길 수 있어 수거 효율이 높아져요!' },
+    { emoji: '🌱', q: '라벨을 없앤 아이시스 병이 주는 실제 도움은?',
+      correct: '비닐 사용과 라벨 떼는 번거로움 감소!', wrong: '플라스틱을 아예 안 써도 돼요!',
+      tip: '무라벨도 플라스틱 병이지만, 비닐 쓰레기를 줄이고 분리배출을 쉽게 해 줘요!' },
+    { emoji: '💧', q: '투명 페트병에 물이나 음료가 조금 남아 있다면?',
+      correct: '깨끗이 비우고 헹궈서 버려요!', wrong: '조금이면 그대로 버려도 돼요!',
+      tip: '이물질이 남으면 재활용 품질이 떨어져요. 꼭 비우고 헹궈서 배출해 주세요!' }
+  ];
+
+  // 포인트로 교환하는 아이시스 할인쿠폰 (시안 데모 2종)
+  const COUPONS = [
+    { id: 'icis_1000', name: '칠성몰 아이시스 1,000원 할인', amount: 1000, cost: 100 },
+    { id: 'icis_3000', name: '칠성몰 아이시스 3,000원 할인', amount: 3000, cost: 300 }
+  ];
+
+  // 하루 1회 포인트 적립용 날짜 키
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+  const PT_MALL_KEY = 'icis_pt_mall_date';
+  const PT_VIDEO_KEY = 'icis_pt_video_date';
+  const PT_QUIZ_KEY = 'icis_quiz_date';
+  const COUPONS_KEY = 'icis_coupons';
+
+  const getNum = (k, def) => {
+    const v = localStorage.getItem(k);
+    const n = v === null ? NaN : parseInt(v, 10);
+    return Number.isFinite(n) ? n : def;
+  };
+  const getChar = () => {
+    const c = localStorage.getItem('icis_char');
+    return CHARS[c] ? c : 'heartbear';
+  };
+  const isOwned = (id) => localStorage.getItem('icis_own_' + id) === '1';
+  const getEquip = (slot) => {
+    const v = localStorage.getItem('icis_eq_' + slot);
+    if (v !== null && (v === '' || ITEMS.some(it => it.id === v && it.slot === slot))) return v;
+    return '';
+  };
+
+  function getLevelInfo(xp) {
+    if (xp < 30) return { lv: 1, name: '아기방울', pct: Math.min(100, (xp / 30) * 100) };
+    if (xp < 70) return { lv: 2, name: '씩씩방울', pct: Math.min(100, ((xp - 30) / 40) * 100) };
+    if (xp < 120) return { lv: 3, name: '반짝방울', pct: Math.min(100, ((xp - 70) / 50) * 100) };
+    return { lv: 4, name: '슈퍼방울', pct: 100 };
+  }
+
+  function renderCharStrip() {
+    const cur = getChar();
+    const el = document.getElementById('charStrip');
+    el.innerHTML = Object.values(CHARS).map(c => `
+      <button class="char-bubble ${c.id === cur ? 'active' : ''}" data-char="${c.id}" type="button" aria-label="${c.name}">
+        <img src="${c.face}" alt="${c.name}" />
+      </button>
+    `).join('');
+    el.querySelectorAll('.char-bubble').forEach(btn => {
+      btn.addEventListener('click', () => {
+        localStorage.setItem('icis_char', btn.dataset.char);
+        renderAll();
+        sayEco(true);
+        jumpHero();
+        burst('✨', '#F880AE');
+      });
+    });
+  }
+
+  function renderHero() {
+    const c = CHARS[getChar()];
+    const img = document.getElementById('heroImg');
+    img.src = c.sprite;
+    img.alt = c.name;
+    document.getElementById('heroActor').dataset.char = c.id;
+
+    const eqHead = getEquip('head');
+    const eqHand = getEquip('hand');
+    const eqBody = getEquip('body');
+    let html = '';
+
+    if (eqHead === 'pink_cap') {
+      html += `<svg class="acc-cap" viewBox="0 0 100 62" aria-hidden="true">
+        <defs>
+          <linearGradient id="capSideG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFAACC"/>
+            <stop offset="1" stop-color="#F983B4"/>
+          </linearGradient>
+          <linearGradient id="capTopG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFD9E8"/>
+            <stop offset="1" stop-color="#FFB9D6"/>
+          </linearGradient>
+        </defs>
+        <path d="M12 24 C12 19 16 16 21 16 H79 C84 16 88 19 88 24 V44 C88 52 81 56 73 56 H27 C19 56 12 52 12 44 Z" fill="url(#capSideG)" stroke="#E2669A" stroke-width="2.8" stroke-linejoin="round"/>
+        <g stroke="#E2669A" stroke-width="1.9" stroke-linecap="round" opacity="0.42">
+          <path d="M20.5 28 V46"/>
+          <path d="M29 26.5 V50"/>
+          <path d="M38 25.5 V52"/>
+          <path d="M47 25 V52.5"/>
+          <path d="M56 25 V52.5"/>
+          <path d="M65 25.5 V52"/>
+          <path d="M74 26.5 V50"/>
+          <path d="M82.5 28 V46"/>
+        </g>
+        <ellipse cx="50" cy="21" rx="37" ry="14.5" fill="url(#capTopG)" stroke="#E2669A" stroke-width="2.8"/>
+        <ellipse cx="50" cy="21" rx="30" ry="10.6" fill="none" stroke="#F58CB5" stroke-width="1.6" opacity="0.65"/>
+        <ellipse cx="50" cy="16" rx="22" ry="5.2" fill="#FFFFFF" opacity="0.55"/>
+        <path d="M50 14.2c-3.5 5-6 7.8-6 10.7a6 6 0 0 0 12 0c0-2.9-2.5-5.7-6-10.7z" fill="#FFFFFF" stroke="#F07FAC" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>`;
+    } else if (eqHead === 'ice_crown') {
+      html += `<svg class="acc-head crown" viewBox="0 0 80 46">
+        <path d="M8 40 L14 10 L30 24 L40 4 L50 24 L66 10 L72 40 Z" fill="#A6ECFF" stroke="#36B5EB" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="40" cy="28" r="4.2" fill="#FFFFFF"/>
+        <circle cx="22" cy="30" r="3" fill="#FF89B7"/>
+        <circle cx="58" cy="30" r="3" fill="#FF89B7"/>
+      </svg>`;
+    }
+
+    if (eqHand === 'mini_bottle' && isOwned('mini_bottle')) {
+      html += `<svg class="acc-hand" viewBox="0 0 46 70">
+        <rect x="15" y="2" width="16" height="9" rx="3" fill="#F880AE"/>
+        <path d="M12 11 L34 11 L40 24 L40 60 Q40 66 33 66 L13 66 Q6 66 6 60 L6 24 Z" fill="rgba(235,250,255,0.92)" stroke="#3CB9F7" stroke-width="2.5"/>
+        <rect x="9" y="30" width="28" height="27" rx="4" fill="#80DAFF" opacity="0.58"/>
+      </svg>`;
+    }
+
+    document.getElementById('accLayer').innerHTML = html;
+  }
+
+  function renderStats() {
+    const water = getNum('icis_water', 20);
+    const xp = getNum('icis_xp', 10);
+    const info = getLevelInfo(xp);
+    document.getElementById('waterCount').textContent = water;
+    document.getElementById('levelLabel').textContent = `Lv.${info.lv} ${info.name}`;
+    document.getElementById('xpFill').style.width = `${Math.max(8, info.pct)}%`;
+  }
+
+  function renderShop() {
+    const grid = document.getElementById('itemGrid');
+    grid.innerHTML = ITEMS.map(it => {
+      const owned = isOwned(it.id);
+      const eq = owned && getEquip(it.slot) === it.id;
+      const btnText = eq ? '착용 중 ✓' : owned ? '착용하기' : `💧 ${it.cost} 열기`;
+      const btnCls = eq ? 'on' : owned ? 'equip' : '';
+      return `
+        <div class="item-card ${eq ? 'equipped' : ''}">
+          <div class="item-name">${it.name}</div>
+          <div class="item-desc">${it.desc}</div>
+          <button class="item-action ${btnCls}" data-item="${it.id}" type="button">${btnText}</button>
+        </div>
+      `;
+    }).join('');
+    grid.querySelectorAll('.item-action').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const it = ITEMS.find(x => x.id === btn.dataset.item);
+        if (!it) return;
+        const owned = isOwned(it.id);
+        if (!owned) {
+          const water = getNum('icis_water', 20);
+          if (water < it.cost) {
+            showToast(`물방울이 ${it.cost - water}개 더 필요해요!`);
+            return;
+          }
+          localStorage.setItem('icis_water', String(water - it.cost));
+          localStorage.setItem('icis_own_' + it.id, '1');
+          localStorage.setItem('icis_eq_' + it.slot, it.id);
+          showToast(`${it.name} 착용 완료!`);
+        } else {
+          const cur = getEquip(it.slot);
+          localStorage.setItem('icis_eq_' + it.slot, cur === it.id ? '' : it.id);
+          showToast(cur === it.id ? `${it.name} 벗었어요` : `${it.name} 착용!`);
+        }
+        renderAll();
+        renderShop();
+        jumpHero();
+      });
+    });
+  }
+
+  function renderAll() {
+    renderStats();
+    renderCharStrip();
+    renderHero();
+  }
+
+  function say(text) {
+    const b = document.getElementById('speechBubble');
+    const t = document.getElementById('speechText');
+    t.textContent = text;
+    b.classList.remove('pop');
+    void b.offsetWidth;
+    b.classList.add('pop');
+  }
+
+  // 친환경 말풍선: 두 문구 중 '방금 나온 것과 다른' 문구를 골라 통통 튀며 전환
+  function sayEco(advance) {
+    if (advance) {
+      const others = ECO_LINES.map((_, i) => i).filter(i => i !== ecoIndex);
+      ecoIndex = others[Math.floor(Math.random() * others.length)];
+    }
+    say(ECO_LINES[ecoIndex]);
+  }
+
+  // 하루 1회 포인트 적립 (기존 물방울 포인트에 합산)
+  function bumpPill() {
+    const pill = document.getElementById('waterPill');
+    pill.classList.remove('bump');
+    void pill.offsetWidth;
+    pill.classList.add('bump');
+  }
+
+  function claimDaily(key, points) {
+    const today = todayStr();
+    if (localStorage.getItem(key) === today) return false;
+    localStorage.setItem(key, today);
+    localStorage.setItem('icis_water', String(getNum('icis_water', 20) + points));
+    renderStats();
+    bumpPill();
+    return true;
+  }
+
+  function jumpHero() {
+    const h = document.getElementById('heroActor');
+    h.classList.remove('jump');
+    void h.offsetWidth;
+    h.classList.add('jump');
+  }
+
+  function burst(symbol, color) {
+    const wrap = document.getElementById('heroWrap');
+    for (let i = 0; i < 6; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.textContent = symbol;
+      p.style.color = color || '#1C9CEB';
+      p.style.left = '50%';
+      p.style.top = '44%';
+      const ang = (Math.PI * 2 * i) / 6 + (Math.random() * 0.4 - 0.2);
+      const dist = 70 + Math.random() * 34;
+      p.style.setProperty('--dx', `${Math.cos(ang) * dist}px`);
+      p.style.setProperty('--dy', `${Math.sin(ang) * dist - 22}px`);
+      wrap.appendChild(p);
+      setTimeout(() => p.remove(), 920);
+    }
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  // ---------- 친환경 & 아이시스 퀴즈 ----------
+  let quizIndex = 0;
+  let quizAnswered = false;
+  let quizRoundGot = false;
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function renderQuiz() {
+    document.getElementById('quizComplete').hidden = true;
+    document.getElementById('quizBody').hidden = false;
+    const q = QUIZ[quizIndex];
+    quizAnswered = false;
+    document.getElementById('quizStep').textContent = `Q ${quizIndex + 1} / ${QUIZ.length}`;
+    const pt = document.getElementById('quizPt');
+    const doneToday = localStorage.getItem(PT_QUIZ_KEY) === todayStr();
+    pt.textContent = doneToday ? '오늘 포인트 완료 ✓' : '정답이면 +10P';
+    pt.classList.toggle('done', doneToday);
+    document.getElementById('quizEmoji').textContent = q.emoji;
+    document.getElementById('quizQuestion').textContent = q.q;
+    const res = document.getElementById('quizResult');
+    res.className = 'quiz-result';
+    res.innerHTML = '';
+    const nextBtn = document.getElementById('quizNextBtn');
+    nextBtn.classList.remove('show');
+    nextBtn.textContent = quizIndex === QUIZ.length - 1 ? '결과 보기 →' : '다음 문제 보기 →';
+
+    const opts = shuffle([
+      { text: q.correct, correct: true },
+      { text: q.wrong, correct: false }
+    ]);
+    const wrap = document.getElementById('quizOpts');
+    wrap.innerHTML = opts.map((o, i) => `
+      <button class="quiz-opt" type="button" data-correct="${o.correct ? '1' : '0'}">
+        <span class="quiz-opt-num">${i + 1}</span>
+        <span class="quiz-opt-text">${o.text}</span>
+      </button>
+    `).join('');
+    wrap.querySelectorAll('.quiz-opt').forEach(btn => {
+      btn.addEventListener('click', () => onQuizPick(btn));
+    });
+  }
+
+  function onQuizPick(btn) {
+    if (quizAnswered) return;
+    const q = QUIZ[quizIndex];
+    const res = document.getElementById('quizResult');
+    if (btn.dataset.correct === '1') {
+      quizAnswered = true;
+      btn.classList.add('correct');
+      btn.querySelector('.quiz-opt-num').textContent = '✓';
+      document.querySelectorAll('#quizOpts .quiz-opt').forEach(b => { b.disabled = true; });
+      const got = claimDaily(PT_QUIZ_KEY, 10);
+      if (got) quizRoundGot = true;
+      res.className = 'quiz-result ok show';
+      res.innerHTML = got
+        ? `<div class="quiz-cheer">딩동댕! 정답이에요! 🎉</div>
+           <div class="quiz-gain">💧 +10P 적립!</div>
+           <div class="quiz-tip">${q.tip}</div>`
+        : `<div class="quiz-cheer">딩동댕! 정답이에요! 🎉</div>
+           <div class="quiz-done">오늘의 퀴즈 포인트 완료! 연습은 계속 할 수 있어요</div>
+           <div class="quiz-tip">${q.tip}</div>`;
+      document.getElementById('quizNextBtn').classList.add('show');
+      showToast(got ? '퀴즈 정답 +10P!' : '오늘의 퀴즈 포인트 완료!');
+    } else {
+      btn.classList.add('wrong');
+      btn.disabled = true;
+      btn.querySelector('.quiz-opt-num').textContent = '✗';
+      res.className = 'quiz-result again show';
+      res.innerHTML = '<div class="quiz-again-text">아깝다! 다시 한번 골라 볼까? 🥺</div>';
+    }
+  }
+
+  function startQuizRound() {
+    quizIndex = 0;
+    quizRoundGot = false;
+    renderQuiz();
+  }
+
+  function showQuizComplete() {
+    const pt = document.getElementById('quizCompletePt');
+    if (quizRoundGot) {
+      pt.textContent = '💧 +10P 적립 완료!';
+      pt.classList.remove('already');
+    } else {
+      pt.textContent = '오늘의 퀴즈 포인트는 이미 받았어요 ✓';
+      pt.classList.add('already');
+    }
+    // 완료 화면을 가리지 않도록 직전 문제의 토스트는 내림
+    clearTimeout(toastTimer);
+    document.getElementById('toast').classList.remove('show');
+    document.getElementById('quizBody').hidden = true;
+    document.getElementById('quizComplete').hidden = false;
+  }
+
+  // ---------- 포인트 → 아이시스 할인쿠폰 교환 ----------
+  let pendingCoupon = null;
+
+  function getCoupons() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(COUPONS_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveCoupons(arr) {
+    localStorage.setItem(COUPONS_KEY, JSON.stringify(arr));
+  }
+  function makeCouponCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const used = new Set(getCoupons().map(c => c.code));
+    let code;
+    do {
+      let tail = '';
+      for (let i = 0; i < 4; i++) tail += chars[Math.floor(Math.random() * chars.length)];
+      code = `ICIS-2027-${tail}`;
+    } while (used.has(code));
+    return code;
+  }
+
+  function renderCoupons() {
+    const water = getNum('icis_water', 20);
+    document.getElementById('couponBalance').textContent = water;
+    document.getElementById('couponList').innerHTML = COUPONS.map(c => {
+      const can = water >= c.cost;
+      return `
+        <div class="coupon-card">
+          <div class="coupon-info">
+            <div class="coupon-name">${c.name}</div>
+            <div class="coupon-cost">${c.cost}P</div>
+          </div>
+          <button class="coupon-btn ${can ? '' : 'dim'}" data-coupon="${c.id}" type="button">교환하기</button>
+        </div>`;
+    }).join('');
+    document.querySelectorAll('#couponList .coupon-btn').forEach(btn => {
+      btn.addEventListener('click', () => askCouponExchange(btn.dataset.coupon));
+    });
+
+    const list = getCoupons();
+    const box = document.getElementById('couponBox');
+    box.innerHTML = list.length
+      ? list.slice().reverse().map(c => `
+          <div class="my-coupon">
+            <div class="my-coupon-info">
+              <div class="my-coupon-name">${c.name}</div>
+              <div class="my-coupon-code">${c.code}</div>
+              <div class="my-coupon-date">발급일 ${c.issuedAt}</div>
+            </div>
+            <button class="coupon-copy" data-code="${c.code}" type="button">복사</button>
+          </div>`).join('')
+      : '<div class="coupon-empty">아직 발급된 쿠폰이 없어요. 포인트를 모아 교환해 보세요!</div>';
+    box.querySelectorAll('.coupon-copy').forEach(btn => {
+      const card = btn.closest('.my-coupon');
+      const codeEl = card ? card.querySelector('.my-coupon-code') : null;
+      btn.addEventListener('click', () => selectCouponCode(codeEl));
+    });
+  }
+
+  function askCouponExchange(id) {
+    const c = COUPONS.find(x => x.id === id);
+    if (!c) return;
+    const water = getNum('icis_water', 20);
+    const gate = document.getElementById('couponGate');
+    if (water < c.cost) {
+      pendingCoupon = null;
+      gate.classList.remove('open');
+      showToast('포인트가 조금 더 필요해요!');
+      return;
+    }
+    pendingCoupon = c;
+    gate.classList.add('open');
+    gate.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function copyCouponCode(code) {
+    // The async clipboard API is unreliable inside the app screen, so try the
+    // synchronous legacy copy inside this tap gesture first.
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, code.length);
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function selectCouponCode(codeEl) {
+    const code = codeEl ? codeEl.textContent.trim() : '';
+    if (copyCouponCode(code)) {
+      showToast('쿠폰 코드가 복사됐어요!');
+      return;
+    }
+    // Fallback: select the visible code text so the user can press-and-hold to copy.
+    try {
+      if (codeEl) {
+        const range = document.createRange();
+        range.selectNodeContents(codeEl);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    } catch (e) {}
+    showToast('쿠폰 코드를 길게 눌러 복사해 주세요');
+  }
+
+  function setShopTab(tab) {
+    const isCoupon = tab === 'coupon';
+    document.getElementById('tabDeco').classList.toggle('active', !isCoupon);
+    document.getElementById('tabCoupon').classList.toggle('active', isCoupon);
+    document.getElementById('tabDeco').setAttribute('aria-selected', String(!isCoupon));
+    document.getElementById('tabCoupon').setAttribute('aria-selected', String(isCoupon));
+    document.getElementById('decoPane').hidden = isCoupon;
+    document.getElementById('couponPane').hidden = !isCoupon;
+    document.getElementById('shopTitle').textContent = isCoupon ? '아이시스 할인쿠폰 교환' : '아이시스 아이템 꾸미기';
+    document.getElementById('couponGate').classList.remove('open');
+    pendingCoupon = null;
+    if (isCoupon) renderCoupons();
+  }
+
+  document.getElementById('heroWrap').addEventListener('click', () => {
+    sayEco(true);
+    jumpHero();
+    burst('♥', '#F880AE');
+  });
+
+  document.getElementById('feedWaterBtn').addEventListener('click', () => {
+    const water = getNum('icis_water', 20) + 5;
+    const xp = getNum('icis_xp', 10) + 10;
+    const prevLv = getLevelInfo(xp - 10).lv;
+    const nextLv = getLevelInfo(xp).lv;
+    localStorage.setItem('icis_water', String(water));
+    localStorage.setItem('icis_xp', String(xp));
+    renderStats();
+    jumpHero();
+    burst('💧', '#1C9CEB');
+    sayEco(true);
+    if (nextLv > prevLv) {
+      showToast(`🎉 Lv.${nextLv} 달성!`);
+    } else {
+      showToast('💧 물방울 +5, 성장 +10');
+    }
+  });
+
+  const openModal = (id) => document.getElementById(id).classList.add('open');
+  const closeModal = (id) => document.getElementById(id).classList.remove('open');
+
+  document.getElementById('openInfoBtn').addEventListener('click', () => openModal('infoModal'));
+  document.getElementById('openItemBtn').addEventListener('click', () => { sayEco(true); setShopTab('deco'); renderShop(); openModal('itemModal'); });
+  document.getElementById('tabDeco').addEventListener('click', () => setShopTab('deco'));
+  document.getElementById('tabCoupon').addEventListener('click', () => setShopTab('coupon'));
+  const openCouponFromPill = () => { setShopTab('coupon'); openModal('itemModal'); };
+  document.getElementById('waterPill').addEventListener('click', openCouponFromPill);
+  document.getElementById('waterPill').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCouponFromPill(); }
+  });
+  document.getElementById('openQuizBtn').addEventListener('click', () => {
+    startQuizRound();
+    openModal('quizModal');
+  });
+  document.getElementById('quizNextBtn').addEventListener('click', () => {
+    if (quizIndex >= QUIZ.length - 1) { showQuizComplete(); return; }
+    quizIndex++;
+    renderQuiz();
+  });
+  document.getElementById('quizCompleteClose').addEventListener('click', () => closeModal('quizModal'));
+  document.getElementById('quizCompleteRetry').addEventListener('click', () => startQuizRound());
+  document.querySelectorAll('.coupon-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!pendingCoupon) return;
+      if (btn.dataset.ans === '9') {
+        const c = pendingCoupon;
+        const water = getNum('icis_water', 20);
+        if (water < c.cost) {
+          pendingCoupon = null;
+          document.getElementById('couponGate').classList.remove('open');
+          renderCoupons();
+          showToast('포인트가 조금 더 필요해요!');
+          return;
+        }
+        localStorage.setItem('icis_water', String(water - c.cost));
+        const code = makeCouponCode();
+        const issuedAt = todayStr();
+        const list = getCoupons();
+        list.push({ id: c.id, name: c.name, amount: c.amount, cost: c.cost, code, issuedAt });
+        saveCoupons(list);
+        pendingCoupon = null;
+        document.getElementById('couponGate').classList.remove('open');
+        renderAll();
+        renderShop();
+        renderCoupons();
+        bumpPill();
+        showToast(`쿠폰 발급 완료! ${code}`);
+        document.getElementById('couponBox').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      } else {
+        showToast('다시 계산해 주세요!');
+      }
+    });
+  });
+  document.getElementById('couponGateCancel').addEventListener('click', () => {
+    pendingCoupon = null;
+    document.getElementById('couponGate').classList.remove('open');
+  });
+  document.getElementById('openVideoBtn').addEventListener('click', () => {
+    document.getElementById('ytRealLink').classList.remove('unlocked');
+    document.getElementById('parentGate').style.display = 'block';
+    openModal('videoModal');
+  });
+  document.getElementById('openMallBtn').addEventListener('click', () => {
+    document.getElementById('mallLinks').classList.remove('unlocked');
+    document.getElementById('mallParentGate').style.display = 'block';
+    openModal('mallModal');
+  });
+
+  document.querySelectorAll('[data-close]').forEach(b => {
+    b.addEventListener('click', () => closeModal(b.dataset.close));
+  });
+  document.querySelectorAll('.backdrop').forEach(bd => {
+    bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.remove('open'); });
+  });
+
+  document.querySelectorAll('#parentGate .parent-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.ans === '5') {
+        document.getElementById('parentGate').style.display = 'none';
+        document.getElementById('ytRealLink').classList.add('unlocked');
+        const got = claimDaily(PT_VIDEO_KEY, 5);
+        showToast(got ? '영상 보기 +5P!' : '오늘 영상 포인트 완료!');
+      } else {
+        showToast('다시 계산해 주세요!');
+      }
+    });
+  });
+
+  document.querySelectorAll('.mall-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.ans === '7') {
+        document.getElementById('mallParentGate').style.display = 'none';
+        document.getElementById('mallLinks').classList.add('unlocked');
+        const got = claimDaily(PT_MALL_KEY, 10);
+        showToast(got ? '칠성몰 방문 +10P!' : '오늘 방문 포인트 완료!');
+      } else {
+        showToast('다시 계산해 주세요!');
+      }
+    });
+  });
+
+  document.getElementById('enterGameBtn').addEventListener('click', () => {
+    document.getElementById('entryGate').classList.add('hidden');
+    sayEco(false);
+    jumpHero();
+    burst('✨', '#F880AE');
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
