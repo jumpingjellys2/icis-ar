@@ -1567,6 +1567,44 @@
     return '';
   };
 
+  // ---------- 이벤트 로깅 (Supabase public.icis_events, 비동기·실패 무시) ----------
+  const SB_URL = 'https://poqisxptpkuurzfhsalm.supabase.co';
+  const SB_KEY = 'sb_publishable_1gnmXLFyKYTOwN3MdLoNzg_UYQqrilo';
+  const getPlayerId = () => {
+    try {
+      let id = localStorage.getItem('icis_player_id');
+      if (!id) {
+        const rnd = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID().replace(/-/g, '')
+          : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        id = 'p_' + rnd.slice(0, 16);
+        localStorage.setItem('icis_player_id', id);
+      }
+      return id;
+    } catch (e) { return 'p_anon'; }
+  };
+  function trackEvent(eventType, detail = {}) {
+    try {
+      fetch(SB_URL + '/rest/v1/icis_events', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SB_KEY,
+          Authorization: 'Bearer ' + SB_KEY,
+          Prefer: 'return=minimal'
+        },
+        body: JSON.stringify({
+          player_id: getPlayerId(),
+          event_type: eventType,
+          char_id: getChar(),
+          points: getNum('icis_water', 20),
+          detail
+        }),
+        keepalive: true
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
   function getLevelInfo(xp) {
     if (xp < 30) return { lv: 1, name: '아기방울', pct: Math.min(100, (xp / 30) * 100) };
     if (xp < 70) return { lv: 2, name: '씩씩방울', pct: Math.min(100, ((xp - 30) / 40) * 100) };
@@ -1585,6 +1623,7 @@
     el.querySelectorAll('.char-bubble').forEach(btn => {
       btn.addEventListener('click', () => {
         localStorage.setItem('icis_char', btn.dataset.char);
+        trackEvent('char_select', { from: cur, to: btn.dataset.char });
         renderAll();
         sayEco(true);
         jumpHero();
@@ -1692,10 +1731,12 @@
           localStorage.setItem('icis_own_' + it.id, '1');
           localStorage.setItem('icis_eq_' + it.slot, it.id);
           showToast(`${it.name} 착용 완료!`);
+          trackEvent('decorate', { item: it.id, action: 'unlock' });
         } else {
           const cur = getEquip(it.slot);
           localStorage.setItem('icis_eq_' + it.slot, cur === it.id ? '' : it.id);
           showToast(cur === it.id ? `${it.name} 벗었어요` : `${it.name} 착용!`);
+          trackEvent('decorate', { item: it.id, action: cur === it.id ? 'unequip' : 'equip' });
         }
         renderAll();
         renderShop();
@@ -1840,6 +1881,7 @@
       document.querySelectorAll('#quizOpts .quiz-opt').forEach(b => { b.disabled = true; });
       const got = claimDaily(PT_QUIZ_KEY, 10);
       if (got) quizRoundGot = true;
+      trackEvent('quiz_answer', { quiz: quizIndex + 1, correct: true, got });
       res.className = 'quiz-result ok show';
       res.innerHTML = got
         ? `<div class="quiz-cheer">딩동댕! 정답이에요! 🎉</div>
@@ -1856,6 +1898,7 @@
       btn.querySelector('.quiz-opt-num').textContent = '✗';
       res.className = 'quiz-result again show';
       res.innerHTML = '<div class="quiz-again-text">아깝다! 다시 한번 골라 볼까? 🥺</div>';
+      trackEvent('quiz_answer', { quiz: quizIndex + 1, correct: false });
     }
   }
 
@@ -2023,6 +2066,7 @@
     const nextLv = getLevelInfo(xp).lv;
     localStorage.setItem('icis_water', String(water));
     localStorage.setItem('icis_xp', String(xp));
+    trackEvent('water', { water, xp });
     renderStats();
     jumpHero();
     burst('💧', '#1C9CEB');
@@ -2037,7 +2081,7 @@
   const openModal = (id) => document.getElementById(id).classList.add('open');
   const closeModal = (id) => document.getElementById(id).classList.remove('open');
 
-  document.getElementById('openInfoBtn').addEventListener('click', () => openModal('infoModal'));
+  document.getElementById('openInfoBtn').addEventListener('click', () => { trackEvent('qr_scan', { source: 'elabel_modal' }); openModal('infoModal'); });
   document.getElementById('openItemBtn').addEventListener('click', () => { sayEco(true); setShopTab('deco'); renderShop(); openModal('itemModal'); });
   document.getElementById('tabDeco').addEventListener('click', () => setShopTab('deco'));
   document.getElementById('tabCoupon').addEventListener('click', () => setShopTab('coupon'));
@@ -2094,14 +2138,20 @@
     document.getElementById('couponGate').classList.remove('open');
   });
   document.getElementById('openVideoBtn').addEventListener('click', () => {
+    trackEvent('video_click', { action: 'open' });
     document.getElementById('ytRealLink').classList.remove('unlocked');
     document.getElementById('parentGate').style.display = 'block';
     openModal('videoModal');
   });
   document.getElementById('openMallBtn').addEventListener('click', () => {
+    trackEvent('mall_click', { action: 'open' });
     document.getElementById('mallLinks').classList.remove('unlocked');
     document.getElementById('mallParentGate').style.display = 'block';
     openModal('mallModal');
+  });
+  document.getElementById('ytRealLink').addEventListener('click', () => trackEvent('video_click', { action: 'go' }));
+  document.querySelectorAll('#mallLinks a').forEach((a) => {
+    a.addEventListener('click', () => trackEvent('mall_click', { action: 'go', href: a.getAttribute('href') }));
   });
 
   document.querySelectorAll('[data-close]').forEach(b => {
@@ -2138,6 +2188,7 @@
   });
 
   document.getElementById('enterGameBtn').addEventListener('click', () => {
+    trackEvent('gate_pass');
     document.getElementById('entryGate').classList.add('hidden');
     sayEco(false);
     jumpHero();
@@ -2145,6 +2196,7 @@
   });
 
   renderAll();
+  trackEvent('visit', { ref: document.referrer || '', w: window.innerWidth, h: window.innerHeight });
 })();
 </script>
 </body>
